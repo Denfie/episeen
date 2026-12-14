@@ -29,7 +29,7 @@
     "card.show_details": "Details anzeigen",
     "card.fav_add": "Als Favorit markieren",
     "card.fav_remove": "Aus Favoriten entfernen",
-    "card.update_indicator": "Neues Material verfügbar",
+    "card.update_indicator": "Neue Folgen verfügbar",
 
     "queue.action.resume": "Fortsetzen",
     "queue.action.requeue": "Neu einreihen",

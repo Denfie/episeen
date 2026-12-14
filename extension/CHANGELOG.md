@@ -1,4 +1,4 @@
-# Changelog - StreamSeeker Browser Extension
+# Changelog - Episeen Browser Extension (formerly StreamSeeker)
 
 Separate from the CLI changelog (`CHANGELOG.md` at the repo root). Extension
 and CLI versions are independent (ADR 0006). The extension declares its
@@ -6,6 +6,27 @@ required CLI version via the `minCliVersion` key in `manifest.json`.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.35.3] - 2026-12-14
+
+### Changed
+- Neuer Name: Episeen. Eigenes Logo (Fernseher mit Haken) im Browser; die
+  Spalte in der Episodentabelle und die Karte heißen jetzt „Episeen“.
+- Jeder Zustand hat ein eigenes Symbol im Fernseher-Rahmen auf aniworld und
+  s.to: Plus = noch nicht in der Sammlung, drei Punkte = wartet,
+  Ladebalken = wird gesichert, grüner Haken = gesammelt, rotes
+  Ausrufezeichen = Problem. Nur fertige Zustände sind farbig. Das Symbol
+  ersetzt die Beschriftung („Gesammelt“ usw.); der Zustand steht im Tooltip
+  und für Screenreader im Namen des Buttons.
+- Favoriten als Fernseher mit Stern (gefüllt, wenn gesetzt), auch im Popup.
+- Popup-Sammlung: Neuigkeiten erscheinen als oranger Punkt statt als Stern,
+  damit der Stern eindeutig „Favorit“ bedeutet.
+
+### Fixed
+- Wartende Folgen hießen „Übersprungen“ und laufende „Geplant“; jetzt
+  „Wartet“ und „Wird gesichert“.
+- Symbole bleiben auf allen Seitenbereichen als Umriss sichtbar, auch in der
+  Episodentabelle.
 
 ## [0.33.0] - 2026-12-14
 

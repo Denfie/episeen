@@ -52,6 +52,8 @@ dev = [
     # starlette.testclient (FastAPI TestClient) uses httpx2 since Starlette 1.x
     "httpx2>=2.18.1,<3",
     "responses>=0.25.0,<1",
+    # scripts/render_icons.py (`make icons`) rasterizes the SVG logo
+    "cairosvg>=2.8,<3",
 ]
 
 [project.urls]

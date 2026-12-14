@@ -33,9 +33,9 @@
   cursor: pointer;
 }
 
-/* The site fills tile icons with currentColor; keep our outline icons
-   hollow. */
-.streamseeker-tile .series-tile__icon svg[fill="none"] {
+/* The site fills the svgs in its tiles, buttons and tables with
+   currentColor; keep our outline icons hollow wherever they appear. */
+.streamseeker-native svg[fill="none"] {
   fill: none !important;
 }
 
@@ -215,36 +215,6 @@
   outline: 2px solid var(--streamseeker-accent);
   outline-offset: 2px;
 }
-
-/* ---------- Status pill (card + table column) ---------- */
-
-.streamseeker-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.12rem 0.5rem;
-  border-radius: 999px;
-  background: var(--streamseeker-surface);
-  color: var(--streamseeker-muted);
-  font: 600 0.65rem/1.4 var(--streamseeker-font);
-  white-space: nowrap;
-}
-
-.streamseeker-pill__icon {
-  display: inline-flex;
-  width: 0.8rem;
-  height: 0.8rem;
-}
-
-.streamseeker-pill__icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-.streamseeker-pill--downloaded { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
-.streamseeker-pill--queued     { background: rgba(129, 140, 248, 0.2); color: var(--streamseeker-queued); }
-.streamseeker-pill--failed     { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-.streamseeker-pill--skipped    { background: rgba(251, 146, 60, 0.18); color: var(--streamseeker-skipped); }
 
 /* ---------- Episode table column ---------- */
 
@@ -872,8 +842,3 @@ a.nav-link[data-streamseeker-state="failed"]     { --streamseeker-indicator: var
 }
 .streamseeker-ep-cell [data-tip]:is(:hover, :focus-visible)::before { transform: translate(0, -50%) rotate(45deg); }
 
-/* The site fills every svg inside its buttons; keep outline icons hollow. */
-.streamseeker-head-btn svg[fill="none"],
-.streamseeker-card__btn svg[fill="none"] {
-  fill: none !important;
-}

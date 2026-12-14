@@ -28,7 +28,7 @@
     "card.show_details": "Show details",
     "card.fav_add": "Mark as favorite",
     "card.fav_remove": "Remove from favorites",
-    "card.update_indicator": "New material available",
+    "card.update_indicator": "New episodes available",
 
     "queue.action.resume": "Resume",
     "queue.action.requeue": "Re-queue",

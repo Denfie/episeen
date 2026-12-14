@@ -54,8 +54,9 @@ Auto-Install gibt's in **Paket H** via `streamseeker install-extension`.
 
 ## Build
 
-- Icon-Varianten (PNG für den Chrome-Manifest-Slot) werden aus
-  `icons/streamseeker-master.svg` per `make icons` erzeugt (siehe Paket H).
+- Das Logo ist `icons/streamseeker-master.svg`. Die PNG-Varianten für das
+  Manifest (`icons/extension-{16,32,48,128}.png`) erzeugt `make icons`
+  (braucht `cairosvg` aus den Dev-Abhängigkeiten und die cairo-Bibliothek).
 - Die Dateiversion steht in `manifest.json` → `version`. Kompatibilitäts-
   Anforderungen an die CLI in `minCliVersion`.
 - Changelog: `CHANGELOG.md` (separat vom CLI-Changelog, ADR 0006).

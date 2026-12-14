@@ -2,7 +2,7 @@
 """Render platform icon formats from `extension/icons/streamseeker-master.svg`.
 
 Outputs:
-- `extension/icons/extension-{16,48,128}.png` — Chrome manifest icons
+- `extension/icons/extension-{16,32,48,128}.png`: Chrome manifest icons
 - `extension/icons/streamseeker.ico` — Windows .lnk icon
 - `extension/icons/streamseeker.icns` — (best-effort, macOS; requires `iconutil`)
 
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "extension" / "icons" / "streamseeker-master.svg"
 OUT = ROOT / "extension" / "icons"
 
-PNG_SIZES = (16, 48, 128)
+PNG_SIZES = (16, 32, 48, 128)
 ICO_SIZES = (16, 32, 48, 64, 128, 256)
 
 

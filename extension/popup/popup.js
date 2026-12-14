@@ -6,6 +6,13 @@
   const api = window.streamseekerApi;
   let minCliVersion = "0.0.0";
 
+  // Icons from ../icons/svg/, inlined so they take the button's color.
+  const svgCache = {};
+  async function setSvgIcon(el, name) {
+    svgCache[name] = svgCache[name] || fetch(`../icons/svg/${name}.svg`).then((r) => r.text());
+    el.innerHTML = await svgCache[name];
+  }
+
   const STREAM_LABELS = {
     aniworldto: "AniWorld",
     sto: "S.to",
@@ -879,11 +886,14 @@
     title.className = "card__title";
     title.textContent = row.title || row.slug;
     if (pendingKeys.has(row.key)) {
-      const star = document.createElement("span");
-      star.className = "card__star";
-      star.textContent = "★";
-      star.title = window.streamseekerI18n.t("card.update_indicator");
-      title.appendChild(star);
+      // A dot like the counter on the "new" tab; the star means favorite.
+      const dot = document.createElement("span");
+      const label = window.streamseekerI18n.t("card.update_indicator");
+      dot.className = "card__news-dot";
+      dot.title = label;
+      dot.setAttribute("role", "img");
+      dot.setAttribute("aria-label", label);
+      title.appendChild(dot);
     }
     body.appendChild(title);
     const meta = document.createElement("div");
@@ -904,9 +914,16 @@
 
     const favBtn = document.createElement("button");
     favBtn.type = "button";
-    favBtn.className = `card__fav-btn ${row.favorite ? "is-on" : ""}`;
-    favBtn.textContent = row.favorite ? "★" : "☆";
-    favBtn.title = window.streamseekerI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
+    const showFavorite = () => {
+      const label = window.streamseekerI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
+      favBtn.classList.toggle("is-on", row.favorite);
+      favBtn.title = label;
+      favBtn.setAttribute("aria-label", label);
+      favBtn.setAttribute("aria-pressed", String(row.favorite));
+      setSvgIcon(favBtn, row.favorite ? "streamseeker-favorite-active" : "streamseeker-favorite");
+    };
+    favBtn.className = "card__fav-btn";
+    showFavorite();
     favBtn.addEventListener("click", async (ev) => {
       ev.stopPropagation();
       try {
@@ -917,9 +934,7 @@
           await api.favoritesAdd(row.stream, row.slug);
           row.favorite = true;
         }
-        favBtn.textContent = row.favorite ? "★" : "☆";
-        favBtn.classList.toggle("is-on", row.favorite);
-        favBtn.title = window.streamseekerI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
+        showFavorite();
       } catch (err) {
         console.warn("[streamseeker] favorite toggle failed", err);
       }

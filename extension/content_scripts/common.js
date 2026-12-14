@@ -78,11 +78,12 @@
 
   function aggregateSeasons(state) {
     const seasons = state && state.seasons ? Object.values(state.seasons) : [];
-    const agg = { total: 0, downloaded: 0, queued: 0, failed: 0 };
+    const agg = { total: 0, downloaded: 0, queued: 0, skipped: 0, failed: 0 };
     for (const s of seasons) {
       agg.total += s.total || 0;
       agg.downloaded += s.downloaded || 0;
       agg.queued += s.queued || 0;
+      agg.skipped += s.skipped || 0;
       agg.failed += s.failed || 0;
     }
     return agg;
@@ -179,14 +180,14 @@
     const agg = aggregateSeasons(state);
     const status = downloadStatusClass(agg).replace("streamseeker-btn--", "");
     const favorite = {
-      icon: state.favorite ? "streamseeker-star-solid" : "streamseeker-star-regular",
+      icon: favoriteIcon(state.favorite),
       label: "Favorit",
       title: state.favorite ? "Aus Favoriten entfernen" : "Als Favorit merken",
       active: state.favorite,
       onClick: () => toggleFavorite(options, info, state),
     };
     const save = {
-      icon: "streamseeker-download-solid",
+      icon: collectIcon(seriesStatus(agg)),
       label: "Sichern",
       title: "Lokal sichern",
       dot: status,
@@ -249,30 +250,46 @@
     return btn;
   }
 
-  // Per-episode status as stored by the daemon ("downloaded", "queued",
-  // "failed", "skipped") or null.
+  // Per-episode status from the daemon or null: "downloaded", "queued"
+  // (being saved right now), "skipped" (waiting or paused in the queue),
+  // "failed".
   function episodeStatus(state, season, episode) {
     const s = ((state && state.seasons) || {})[String(season)];
     return (s && s.episodes && s.episodes[String(episode)]) || null;
   }
 
-  const EPISODE_STATUS = {
-    downloaded: { text: "Gesammelt", icon: "streamseeker-status-done" },
-    queued: { text: "Geplant", icon: "streamseeker-status-queued" },
-    failed: { text: "Problem", icon: "streamseeker-status-failed" },
-    skipped: { text: "Übersprungen", icon: "streamseeker-status-skipped" },
+  // One icon family in a TV frame; the icon alone shows the state:
+  // plus = not collected, three dots = waiting, loading bar = being saved,
+  // green check = collected, red exclamation mark = problem. Only finished
+  // states are colored. Favorites: star, filled when set.
+  const ICON = {
+    collect: "streamseeker-collect",
+    waiting: "streamseeker-collect-waiting",
+    collecting: "streamseeker-collecting",
+    collected: "streamseeker-collected",
+    failed: "streamseeker-collect-failed",
+    favorite: "streamseeker-favorite",
+    favoriteActive: "streamseeker-favorite-active",
   };
-
-  function makeStatusPill(status) {
-    const meta = EPISODE_STATUS[status];
-    if (!meta) return el("span", { class: "streamseeker-pill", text: "Noch nicht gesammelt" });
-    const pill = el("span", { class: `streamseeker-pill streamseeker-pill--${status}` });
-    const icon = el("span", { class: "streamseeker-pill__icon", "aria-hidden": "true" });
-    injectSvg(icon, meta.icon);
-    pill.appendChild(icon);
-    pill.appendChild(el("span", { text: meta.text }));
-    return pill;
-  }
+  const EPISODE_STATUS = {
+    skipped: { text: "Wartet", icon: ICON.waiting },
+    queued: { text: "Wird gesichert", icon: ICON.collecting },
+    downloaded: { text: "Gesammelt", icon: ICON.collected },
+    failed: { text: "Problem", icon: ICON.failed },
+  };
+  const collectIcon = (status) => (EPISODE_STATUS[status] || { icon: ICON.collect }).icon;
+  // Tooltip and accessible name: the state, since the icon carries it alone.
+  const collectLabel = (subject, status) =>
+    EPISODE_STATUS[status] ? `${subject}: ${EPISODE_STATUS[status].text}` : `${subject} sichern`;
+  // One status for a whole series, from aggregateSeasons().
+  const seriesStatus = (agg) => {
+    if (agg.total > 0 && agg.downloaded >= agg.total) return "downloaded";
+    if (agg.queued > 0) return "queued";
+    if (agg.skipped > 0) return "skipped";
+    if (agg.failed > 0) return "failed";
+    return null;
+  };
+  const favoriteIcon = (active) => (active ? ICON.favoriteActive : ICON.favorite);
 
   function makeTile({ icon, label, title, active = false, dot = "", onClick }) {
     const tile = el("a", {
@@ -329,9 +346,8 @@
       const current = episodeStatus(state, info.season, info.episode);
       parts.push(row(
         `Diese Folge · ${positionLabel(info)}`,
-        makeStatusPill(current),
-        [iconButton("streamseeker-download-solid",
-          current ? "Diese Folge erneut sichern…" : "Diese Folge sichern…", openModal)],
+        null,
+        [iconButton(collectIcon(current), collectLabel("Diese Folge", current), openModal)],
       ));
       parts.push(el("div", { class: "streamseeker-card__divider" }));
     }
@@ -341,11 +357,11 @@
     if (agg.queued > 0) details.push(`${agg.queued} geplant`);
     if (agg.failed > 0) details.push(`${agg.failed} Problem${agg.failed === 1 ? "" : "e"}`);
     parts.push(row(
-      "Lokale Sammlung",
+      "Episeen",
       el("span", { class: "rating-card__count streamseeker-card__count", text: details.join(" · ") }),
       [
         favorite ? iconButton(favorite.icon, favorite.title, favorite.onClick, favorite.active) : null,
-        onEpisode ? null : iconButton("streamseeker-download-solid", addLabel(options), openModal),
+        onEpisode ? null : iconButton(collectIcon(seriesStatus(agg)), addLabel(options), openModal),
       ].filter(Boolean),
     ));
     if (agg.total > 0) {
@@ -365,14 +381,14 @@
       on: { click: () => openDownloadModal(options, { ...info, episode: null }, state, title) },
     }));
 
-    return el("section", { class: "rating-card streamseeker-native streamseeker-card", "aria-label": "Lokale Sammlung (StreamSeeker)" }, parts);
+    return el("section", { class: "rating-card streamseeker-native streamseeker-card", "aria-label": "Episeen: Sammlung" }, parts);
   }
 
   // ----- Episode table column ---------------------------------------------
 
   // Episode tables (rows are <tr onclick="window.location='…/episode-N'">)
-  // get a last "Sammlung" column: status of that episode plus a button that
-  // opens the modal preset to exactly this episode.
+  // get a last "Episeen" column: one button per episode whose icon shows the
+  // state and that opens the modal preset to exactly this episode.
   function decorateEpisodeRows(options, info, state, title) {
     const currentSeason = location.pathname.match(/\/staffel-(\d+)/);
     const tables = new Set();
@@ -385,11 +401,12 @@
       const episode = parseInt(epMatch[1], 10);
       const status = episodeStatus(state, season, episode);
 
+      const label = collectLabel(`${seasonLabel(season)}, Folge ${episode}`, status);
       const button = el("button", {
         class: "btn btn-glass streamseeker-row-btn",
         type: "button",
-        "data-tip": `${seasonLabel(season)}, Folge ${episode} sichern`,
-        "aria-label": `${seasonLabel(season)}, Folge ${episode} sichern`,
+        "data-tip": label,
+        "aria-label": label,
         on: {
           click: (ev) => {
             ev.preventDefault();
@@ -398,12 +415,9 @@
           },
         },
       });
-      injectSvg(button, "streamseeker-download-solid");
+      injectSvg(button, collectIcon(status));
 
-      const cell = el("td", { class: "streamseeker-native streamseeker-ep-cell" }, [
-        status ? makeStatusPill(status) : null,
-        button,
-      ]);
+      const cell = el("td", { class: "streamseeker-native streamseeker-ep-cell" }, [button]);
       cell.addEventListener("click", (ev) => ev.stopPropagation());
       row.appendChild(cell);
       const table = row.closest("table");
@@ -418,7 +432,7 @@
       headRow.appendChild(el("th", {
         class: `streamseeker-native streamseeker-ep-head ${siteTh ? siteTh.className : ""}`.trim(),
         scope: "col",
-        text: "Sammlung",
+        text: "Episeen",
       }));
     }
   }
@@ -472,7 +486,7 @@
   async function renderOverlay(options, info, state, title) {
     removeOverlay();
     // Colour host-page season/episode links based on collection state and
-    // add the "Sammlung" column to episode tables.
+    // add the "Episeen" column to episode tables.
     applyLinkColouring(options, state);
     decorateEpisodeRows(options, info, state, title);
     if (renderNative(options, info, state, title)) return;
@@ -521,7 +535,7 @@
 
     // Primary action — favorite toggle. The only obvious button.
     const favBtn = await makeIconButton({
-      icon: state.favorite ? "star-filled" : "star-outline",
+      icon: favoriteIcon(state.favorite),
       label: state.favorite ? "Entfernen" : "Merken",
       title: state.favorite
         ? "Von meinen Favoriten entfernen"
@@ -1029,7 +1043,7 @@
 
     const alive = await window.streamseekerApi.isDaemonAlive();
     if (!alive) {
-      toast("StreamSeeker-Daemon nicht erreichbar", { error: true });
+      toast("Episeen-Hintergrunddienst nicht erreichbar", { error: true });
       return;
     }
 

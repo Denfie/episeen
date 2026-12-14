@@ -133,10 +133,14 @@ header .version {
   display: inline-block;
 }
 
-.card__star {
-  color: #fbbf24;
-  font-size: 14px;
-  margin-left: 4px;
+.card__news-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #fb923c;
+  vertical-align: middle;
 }
 
 .updates__badge-list {
@@ -347,6 +351,12 @@ header .version {
 
 .card__fav-btn.is-on {
   color: #fbbf24;
+}
+
+.card__fav-btn svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .card__fav-btn:hover {
