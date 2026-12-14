@@ -8,19 +8,19 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from streamseeker.api.core.downloader.manager import DownloadManager
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.daemon.server import create_app
-from streamseeker.daemon.watchdog import Watchdog
+from episeen.api.core.downloader.manager import DownloadManager
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.daemon.server import create_app
+from episeen.daemon.watchdog import Watchdog
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(DownloadManager, None)
     Singleton._instances.pop(LibraryStore, None)
-    from streamseeker.daemon import server as _server
+    from episeen.daemon import server as _server
     _server._invalidate_library_state_cache()
     yield
     Singleton._instances.pop(DownloadManager, None)
@@ -148,11 +148,11 @@ def test_watchdog_can_be_stopped_cleanly() -> None:
 
 
 def _seed_queue(tmp_path: Path, items: list[dict]) -> None:
-    """Write a minimal queue file under STREAMSEEKER_HOME so DownloadManager
+    """Write a minimal queue file under EPISEEN_HOME so DownloadManager
     sees the items we want."""
     import json
 
-    from streamseeker import paths
+    from episeen import paths
 
     queue_file = paths.queue_file()
     queue_file.parent.mkdir(parents=True, exist_ok=True)
@@ -162,7 +162,7 @@ def _seed_queue(tmp_path: Path, items: list[dict]) -> None:
 def test_watchdog_heal_restarts_processor_when_pending_items_exist(
     tmp_path: Path,
 ) -> None:
-    from streamseeker.api.core.downloader.processor import QueueProcessor
+    from episeen.api.core.downloader.processor import QueueProcessor
 
     _seed_queue(
         tmp_path,
@@ -185,7 +185,7 @@ def test_watchdog_heal_restarts_processor_for_zombie_downloads(
     """The exact failure mode we saw in the wild: items stuck at 'downloading'
     because the previous run died mid-flight. Only ``processor.start()`` resets
     them via _recover_interrupted, so the watchdog must trigger that path."""
-    from streamseeker.api.core.downloader.processor import QueueProcessor
+    from episeen.api.core.downloader.processor import QueueProcessor
 
     _seed_queue(
         tmp_path,
@@ -203,7 +203,7 @@ def test_watchdog_heal_restarts_processor_for_zombie_downloads(
 
 
 def test_watchdog_heal_skips_when_queue_empty(tmp_path: Path) -> None:
-    from streamseeker.api.core.downloader.processor import QueueProcessor
+    from episeen.api.core.downloader.processor import QueueProcessor
 
     _seed_queue(tmp_path, [{"file_name": "done.mp4", "status": "success"}])
     Singleton._instances.pop(QueueProcessor, None)
@@ -218,7 +218,7 @@ def test_watchdog_heal_skips_when_queue_empty(tmp_path: Path) -> None:
 
 
 def test_watchdog_heal_skips_when_processor_already_running(tmp_path: Path) -> None:
-    from streamseeker.api.core.downloader.processor import QueueProcessor
+    from episeen.api.core.downloader.processor import QueueProcessor
 
     _seed_queue(
         tmp_path,

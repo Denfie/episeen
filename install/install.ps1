@@ -4,7 +4,7 @@
 #
 # Same steps as install.sh: uv if needed (it brings its own Python), Episeen
 # as a uv tool, the background service with autostart, the browser extension
-# in ~/.streamseeker/extension. Running it again updates everything.
+# in ~/.episeen/extension. Running it again updates everything.
 # Messages avoid umlauts so they survive any console code page.
 #
 # For tests: EPISEEN_SOURCE replaces what gets installed (wheel, folder or
@@ -29,6 +29,14 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     if ($LASTEXITCODE -ne 0) { Fail "uv konnte nicht installiert werden." }
 }
 
+# Episeen used to be called StreamSeeker: remove that package first. Its data
+# folder moves to ~/.episeen on the first start, its autostart entry is
+# replaced below.
+if ((uv tool list 2>$null) -match '^streamseeker ') { uv tool uninstall streamseeker *> $null }
+if ((Get-Command pipx -ErrorAction SilentlyContinue) -and ((pipx list --short 2>$null) -match '^streamseeker ')) {
+    pipx uninstall streamseeker *> $null
+}
+
 Step "Installiere Episeen"
 uv tool install --force --quiet --python 3.12 $Source
 if ($LASTEXITCODE -ne 0) { Fail "Episeen konnte nicht installiert werden." }
@@ -37,14 +45,14 @@ $env:Path = "$(uv tool dir --bin)$([System.IO.Path]::PathSeparator)$env:Path"
 
 if ($env:EPISEEN_NO_SERVICE -ne "1") {
     Step "Starte den Hintergrunddienst (auch nach jeder Anmeldung)"
-    streamseeker daemon stop *> $null
-    streamseeker daemon install-autostart *> $null
+    episeen daemon stop *> $null
+    episeen daemon install-autostart *> $null
     # The Windows logon task only runs at the next login: start it now too.
-    if (-not (Test-Daemon)) { streamseeker daemon start *> $null; Start-Sleep -Seconds 2 }
-    if (-not (Test-Daemon)) { Fail "Der Hintergrunddienst startet nicht. Details stehen in $HOME\.streamseeker\logs." }
+    if (-not (Test-Daemon)) { episeen daemon start *> $null; Start-Sleep -Seconds 2 }
+    if (-not (Test-Daemon)) { Fail "Der Hintergrunddienst startet nicht. Details stehen in $HOME\.episeen\logs." }
 }
 
 Step "Lege die Browser-Erweiterung bereit"
-streamseeker install-extension --update
+episeen install-extension --update
 Write-Host ""
 Write-Host "Fertig. Episeen laeuft. Spaeter aktualisieren: denselben Befehl noch einmal ausfuehren."

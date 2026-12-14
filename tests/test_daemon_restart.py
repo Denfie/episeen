@@ -1,4 +1,4 @@
-"""Paket H+1 — `streamseeker daemon restart` command."""
+"""Paket H+1 — `episeen daemon restart` command."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import pytest
 from cleo.application import Application
 from cleo.testers.command_tester import CommandTester
 
-from streamseeker.console.commands.daemon.restart import DaemonRestartCommand
-from streamseeker.daemon.lifecycle import DaemonStatus
+from episeen.console.commands.daemon.restart import DaemonRestartCommand
+from episeen.daemon.lifecycle import DaemonStatus
 
 
 def _run(argv: str = "") -> tuple[int, str]:
@@ -22,7 +22,7 @@ def _run(argv: str = "") -> tuple[int, str]:
 @pytest.fixture
 def patched_lifecycle():
     """Expose a single place to tweak lifecycle behavior per test."""
-    with patch("streamseeker.console.commands.daemon.restart.lifecycle") as mock:
+    with patch("episeen.console.commands.daemon.restart.lifecycle") as mock:
         yield mock
 
 

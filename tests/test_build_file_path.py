@@ -9,7 +9,7 @@ minimal config via set_config().
 import os
 import pytest
 
-from streamseeker.api.core.helpers import Singleton
+from episeen.api.core.helpers import Singleton
 
 
 def _reset_singleton(cls):
@@ -23,7 +23,7 @@ def _reset_singleton(cls):
 @pytest.fixture()
 def aniworld():
     """Fresh AniworldtoStream with a base config."""
-    from streamseeker.api.streams.aniworldto.aniworldto import AniworldtoStream
+    from episeen.api.streams.aniworldto.aniworldto import AniworldtoStream
     _reset_singleton(AniworldtoStream)
     stream = AniworldtoStream()
     stream.set_config({"output_folder": "downloads"})
@@ -34,7 +34,7 @@ def aniworld():
 @pytest.fixture()
 def sto():
     """Fresh StoStream with a base config."""
-    from streamseeker.api.streams.sto.sto import StoStream
+    from episeen.api.streams.sto.sto import StoStream
     _reset_singleton(StoStream)
     stream = StoStream()
     stream.set_config({"output_folder": "downloads"})

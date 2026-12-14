@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from streamseeker.api.core import daemon_client
+from episeen.api.core import daemon_client
 
 
 def test_is_daemon_running_true_on_200() -> None:

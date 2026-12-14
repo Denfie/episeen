@@ -3,8 +3,8 @@
 
 Outputs:
 - `extension/icons/extension-{16,32,48,128}.png`: Chrome manifest icons
-- `extension/icons/streamseeker.ico` — Windows .lnk icon
-- `extension/icons/streamseeker.icns` — (best-effort, macOS; requires `iconutil`)
+- `extension/icons/episeen.ico` — Windows .lnk icon
+- `extension/icons/episeen.icns` — (best-effort, macOS; requires `iconutil`)
 
 Requires Pillow (already a project dep). Uses CairoSVG if available for
 higher-fidelity SVG rasterization; falls back to a Pillow-based render that
@@ -69,7 +69,7 @@ def write_ico() -> None:
     for size in ICO_SIZES:
         data = rasterize(SRC, size)
         images.append(Image.open(io.BytesIO(data)).convert("RGBA"))
-    target = OUT / "streamseeker.ico"
+    target = OUT / "episeen.ico"
     images[0].save(target, format="ICO", sizes=[(s, s) for s in ICO_SIZES])
     print(f"  wrote {target.relative_to(ROOT)}")
 
@@ -77,10 +77,10 @@ def write_ico() -> None:
 def write_icns() -> None:
     """Best-effort macOS icon bundle — needs `iconutil` from the Xcode CLT."""
     if shutil.which("iconutil") is None:
-        print("  [skipped] streamseeker.icns (install Xcode CLI tools for iconutil)")
+        print("  [skipped] episeen.icns (install Xcode CLI tools for iconutil)")
         return
     from PIL import Image
-    iconset = OUT / "streamseeker.iconset"
+    iconset = OUT / "episeen.iconset"
     iconset.mkdir(exist_ok=True)
     mapping = {
         "icon_16x16.png": 16, "icon_16x16@2x.png": 32,
@@ -91,7 +91,7 @@ def write_icns() -> None:
     }
     for name, size in mapping.items():
         Image.open(io.BytesIO(rasterize(SRC, size))).save(iconset / name)
-    target = OUT / "streamseeker.icns"
+    target = OUT / "episeen.icns"
     subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(target)],
                    check=True)
     shutil.rmtree(iconset)

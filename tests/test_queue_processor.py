@@ -11,8 +11,8 @@ import time
 import pytest
 from unittest.mock import MagicMock, patch, PropertyMock
 
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.exceptions import (
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.exceptions import (
     LanguageError,
     ProviderError,
     DownloadExistsError,
@@ -62,16 +62,16 @@ def processor(mock_manager, mock_helper, mock_streams):
     Return a fresh QueueProcessor whose internal dependencies are all mocked.
     The singleton is reset before and after every test.
     """
-    from streamseeker.api.core.downloader.processor import QueueProcessor
+    from episeen.api.core.downloader.processor import QueueProcessor
 
     _reset_singleton(QueueProcessor)
 
     with (
-        patch("streamseeker.api.core.downloader.processor.DownloadManager",
+        patch("episeen.api.core.downloader.processor.DownloadManager",
               return_value=mock_manager),
-        patch("streamseeker.api.core.downloader.processor.DownloadHelper",
+        patch("episeen.api.core.downloader.processor.DownloadHelper",
               return_value=mock_helper),
-        patch("streamseeker.api.core.downloader.processor.Streams",
+        patch("episeen.api.core.downloader.processor.Streams",
               return_value=mock_streams),
     ):
         qp = QueueProcessor()
@@ -212,7 +212,7 @@ def test_start_does_not_duplicate_threads(processor, mock_manager):
         created_threads.append(t)
         return t
 
-    with patch("streamseeker.api.core.downloader.processor.threading.Thread",
+    with patch("episeen.api.core.downloader.processor.threading.Thread",
                side_effect=capturing_thread):
         processor.start()
         processor.start()  # second call — thread already alive
@@ -242,7 +242,7 @@ def test_is_running_true_after_start(processor, mock_manager):
 
     processor._process_loop = blocking_loop
 
-    with patch("streamseeker.api.core.downloader.processor.threading.Thread",
+    with patch("episeen.api.core.downloader.processor.threading.Thread",
                wraps=threading.Thread):
         processor.start()
 

@@ -47,14 +47,16 @@ andere Chromium-Browser) und einem kleinen **Hintergrunddienst**, der lokal
 auf deinem Rechner läuft (macOS, Linux, Windows). Die Extension blendet deinen
 Sammlungsstand direkt auf den Serienseiten ein und bietet im Popup Sammlung,
 Neuigkeiten und Einstellungen. Alle Daten liegen bei dir unter
-`~/.streamseeker/`.
+`~/.episeen/`.
 
-Das Projekt hieß früher StreamSeeker. Der Befehl `streamseeker` und der
-Datenordner `~/.streamseeker/` behalten ihren Namen, damit bestehende
-Installationen ohne Umzug weiterlaufen.
+Das Projekt hieß früher StreamSeeker. Wer es schon installiert hat, führt
+einfach die Installationszeile unten aus: Der Datenordner zieht von
+`~/.streamseeker/` nach `~/.episeen/` um, die Erweiterung im Browser läuft
+ohne neues Laden weiter, und der alte Befehl `streamseeker` geht bis
+Version 1.0 weiterhin.
 
 Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
-(`streamseeker --help`).
+(`episeen --help`).
 
 ## Features
 
@@ -176,7 +178,7 @@ Das Installationsprogramm
 - installiert Episeen,
 - startet den Hintergrunddienst und richtet ihn so ein, dass er bei jeder
   Anmeldung von selbst startet,
-- legt die Browser-Erweiterung in den Ordner `.streamseeker/extension` in
+- legt die Browser-Erweiterung in den Ordner `.episeen/extension` in
   deinem Benutzerordner und öffnet diesen Ordner.
 
 Wer vorher nachlesen möchte, was genau passiert: Die Skripte liegen unter
@@ -196,11 +198,11 @@ selbst hinzu:
    rechts, Edge: links).
 3. **Entpackte Erweiterung laden** klicken und den Ordner `extension`
    wählen, den das Installationsprogramm geöffnet hat:
-   - Windows: `C:\Users\<dein Name>\.streamseeker\extension`
-   - macOS: `/Users/<dein Name>/.streamseeker/extension`. Der Ordner ist
+   - Windows: `C:\Users\<dein Name>\.episeen\extension`
+   - macOS: `/Users/<dein Name>/.episeen/extension`. Der Ordner ist
      versteckt: Im Auswahlfenster `Cmd` + `Umschalt` + `G` drücken und
-     `~/.streamseeker/extension` eingeben.
-   - Linux: `/home/<dein Name>/.streamseeker/extension`. Versteckte Ordner
+     `~/.episeen/extension` eingeben.
+   - Linux: `/home/<dein Name>/.episeen/extension`. Versteckte Ordner
      zeigt `Strg` + `H`.
 4. Über das **Puzzle-Symbol** neben der Adresszeile die Erweiterung
    **anheften**, damit das EPISEEN-Logo immer zu sehen ist.
@@ -222,32 +224,32 @@ neu.
 In PowerShell bzw. im Terminal:
 
 ```sh
-streamseeker uninstall
-uv tool uninstall streamseeker
+episeen uninstall
+uv tool uninstall episeen
 ```
 
 Danach die Erweiterung unter `chrome://extensions` (bzw. `brave://` oder
-`edge://`) entfernen. Deine Sammlung bleibt im Ordner `.streamseeker`
-erhalten; `streamseeker uninstall --purge` löscht auch sie.
+`edge://`) entfernen. Deine Sammlung bleibt im Ordner `.episeen`
+erhalten; `episeen uninstall --purge` löscht auch sie.
 
 ### Wenn etwas nicht klappt
 
 - **Das Popup meldet, dass der Hintergrunddienst nicht erreichbar ist:** die
   Installationszeile noch einmal ausführen oder in PowerShell bzw. im
-  Terminal `streamseeker daemon start` eingeben.
-- **Der Befehl `streamseeker` wird nicht gefunden:** das Fenster schließen
+  Terminal `episeen daemon start` eingeben.
+- **Der Befehl `episeen` wird nicht gefunden:** das Fenster schließen
   und ein neues öffnen.
-- Protokolle liegen im Ordner `.streamseeker/logs` in deinem Benutzerordner.
+- Protokolle liegen im Ordner `.episeen/logs` in deinem Benutzerordner.
 
 ## Einstellungen
 
 ### Datenablage
 
-Episeen legt alle Daten unter `~/.streamseeker/` ab: Sammlung,
+Episeen legt alle Daten unter `~/.episeen/` ab: Sammlung,
 Favoriten, Metadaten, Cover, Einstellungen und Logs. Folgen, die du lokal in
 deine Sammlung aufnimmst, liegen im Sammlungsordner darunter; einen anderen
-Ordner legst du in `~/.streamseeker/config.json` über `output_folder` fest. Der Basispfad lässt sich über die
-Umgebungsvariable `STREAMSEEKER_HOME` umbiegen.
+Ordner legst du in `~/.episeen/config.json` über `output_folder` fest.
+Der Basispfad lässt sich über die Umgebungsvariable `EPISEEN_HOME` umbiegen.
 
 Für die lokale Ablage von Folgen in der Sammlung braucht Episeen
 zusätzlich [FFmpeg](https://ffmpeg.org): unter Windows
@@ -266,7 +268,7 @@ Ordner bleiben dabei unverändert, die Seite behält ihren Namen.
 
 Für Cover, deutsche Beschreibungen und FSK-Badges trägst du deinen
 [TMDb-Key](https://www.themoviedb.org/settings/api) in
-`~/.streamseeker/config.credentials.json` ein:
+`~/.episeen/config.credentials.json` ein:
 
 ```json
 { "tmdb_api_key": "DEIN_KEY" }
@@ -286,12 +288,12 @@ python3 -m venv .venv
 source .venv/bin/activate               # Linux / macOS
 # .\.venv\Scripts\activate              # Windows
 pip install -e '.[dev]'
-streamseeker install-extension --link   # Extension direkt aus dem Repo
-streamseeker daemon start
+episeen install-extension --link   # Extension direkt aus dem Repo
+episeen daemon start
 ```
 
 - **Tests:** `make test` bzw. `pytest`. Kein Test schreibt in das echte
-  `~/.streamseeker/`.
+  `~/.episeen/`.
 - **Installationsprogramme testen:** `EPISEEN_SOURCE=dist/<paket>.whl sh
   install/install.sh` installiert ein lokal gebautes Paket (`uv build
   --wheel -o dist`); `EPISEEN_NO_SERVICE=1` lässt den Hintergrunddienst aus.

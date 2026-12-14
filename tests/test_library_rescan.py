@@ -6,20 +6,20 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker import paths
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.api.core.library.rescan import (
+from episeen import paths
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.api.core.library.rescan import (
     RescanItem,
     classify_path,
     rescan_success_log,
 )
-from streamseeker.api.core.library.store import KIND_LIBRARY
+from episeen.api.core.library.store import KIND_LIBRARY
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(LibraryStore, None)
     yield
     Singleton._instances.pop(LibraryStore, None)
@@ -44,7 +44,7 @@ def test_classify_aniworldto_filme() -> None:
 
 
 def test_classify_with_absolute_path() -> None:
-    item = classify_path("/Users/me/.streamseeker/downloads/anime/foo/Season 1/foo-s1e1-de.mp4")
+    item = classify_path("/Users/me/.episeen/downloads/anime/foo/Season 1/foo-s1e1-de.mp4")
     assert item == RescanItem("aniworldto", "foo", "staffel", 1, 1)
 
 

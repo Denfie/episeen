@@ -1,19 +1,19 @@
-# StreamSeeker — Chrome/Brave/Edge Extension
+# Episeen — Chrome/Brave/Edge Extension
 
-Browser-Add-on, das StreamSeeker direkt auf den unterstützten Stream-Seiten
+Browser-Add-on, das Episeen direkt auf den unterstützten Stream-Seiten
 (`aniworld.to`, `s.to`) einblendet. Die Extension kommuniziert
-ausschließlich mit dem lokalen **StreamSeeker-Daemon** auf
+ausschließlich mit dem lokalen **Episeen-Daemon** auf
 `http://127.0.0.1:8765` — ohne laufenden Daemon ist sie nutzlos.
 
 ## Voraussetzungen
 
-- StreamSeeker CLI **≥ 0.2.0** (erste Version mit FastAPI-Daemon).
+- Episeen CLI **≥ 0.2.0** (erste Version mit FastAPI-Daemon).
 - Daemon läuft im Hintergrund:
 
   ```bash
-  streamseeker daemon start
+  episeen daemon start
   # optional:
-  streamseeker daemon install-autostart
+  episeen daemon install-autostart
   ```
 
 ## Installation (MVP — Load Unpacked)
@@ -24,7 +24,7 @@ ausschließlich mit dem lokalen **StreamSeeker-Daemon** auf
 4. Fertig — auf einer Serien- oder Film-Seite der unterstützten Anbieter
    erscheinen die Badges neben dem Titel.
 
-Auto-Install gibt's in **Paket H** via `streamseeker install-extension`.
+Auto-Install gibt's in **Paket H** via `episeen install-extension`.
 
 ## Was du im UI siehst
 
@@ -47,10 +47,10 @@ Auto-Install gibt's in **Paket H** via `streamseeker install-extension`.
 
 | Symptom | Ursache | Abhilfe |
 |---|---|---|
-| Rote Meldung „Daemon unreachable" | Daemon läuft nicht | `streamseeker daemon start` |
+| Rote Meldung „Daemon unreachable" | Daemon läuft nicht | `episeen daemon start` |
 | Popup zeigt „CLI zu alt" | `minCliVersion` > installierte CLI | CLI updaten |
 | Keine Badges auf der Seite | Content-Script nicht geladen | Reload + Check `chrome://extensions/` Logs |
-| Cover-Bilder fehlen | Noch kein `library refresh` | `streamseeker library refresh --all` |
+| Cover-Bilder fehlen | Noch kein `library refresh` | `episeen library refresh --all` |
 
 ## Build
 

@@ -7,7 +7,7 @@
     "header.tab.status": "Status",
     "header.tab.library": "Collection",
     "header.tab.settings": "Settings",
-    "header.banner.daemon_unreachable": "Daemon unreachable — run 'streamseeker daemon start' first.",
+    "header.banner.daemon_unreachable": "Daemon unreachable — run 'episeen daemon start' first.",
     "header.banner.cli_too_old": "CLI {cli} too old — at least {min} required.",
 
     "search.placeholder": "Search…",
@@ -82,7 +82,7 @@
     "settings.tmdb.hint": "Get a TMDb key → <a href=\"https://www.themoviedb.org/settings/api\" target=\"_blank\" rel=\"noopener\">themoviedb.org/settings/api</a>. Without a key, stream chains fall back to AniList/Jikan/TVmaze (no age rating).",
     "settings.language.de": "Deutsch",
     "settings.language.en": "English",
-    "settings.language.hint": "Effective immediately in the browser extension. CLI/daemon switch language after `streamseeker daemon restart`.",
+    "settings.language.hint": "Effective immediately in the browser extension. CLI/daemon switch language after `episeen daemon restart`.",
     "settings.metadata.refresh": "Refresh metadata",
     "settings.metadata.refreshing": "Working …",
     "settings.metadata.refresh_queued": "{count} entries are being refreshed in the background.",

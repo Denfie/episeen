@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 import responses
 
-from streamseeker import paths
-from streamseeker.api.core.metadata.base import MetadataUnavailableError
-from streamseeker.api.core.metadata.tmdb import API_BASE, TmdbProvider
+from episeen import paths
+from episeen.api.core.metadata.base import MetadataUnavailableError
+from episeen.api.core.metadata.tmdb import API_BASE, TmdbProvider
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     yield
 
 
@@ -252,7 +252,7 @@ def test_details_swallows_translation_failure(provider: TmdbProvider) -> None:
 
 
 def test_localize_block_overlays_active_language() -> None:
-    from streamseeker.api.core.metadata.base import localize_block
+    from episeen.api.core.metadata.base import localize_block
 
     block = {
         "id": 1, "title": "X",
@@ -268,7 +268,7 @@ def test_localize_block_overlays_active_language() -> None:
 
 
 def test_localize_block_falls_back_when_translation_missing() -> None:
-    from streamseeker.api.core.metadata.base import localize_block
+    from episeen.api.core.metadata.base import localize_block
 
     block = {"id": 1, "overview": "english"}
     assert localize_block(block, "de")["overview"] == "english"
@@ -279,7 +279,7 @@ def test_localize_block_falls_back_when_translation_missing() -> None:
 
 
 def test_to_external_block_contains_only_known_fields() -> None:
-    from streamseeker.api.core.metadata.base import MetadataMatch
+    from episeen.api.core.metadata.base import MetadataMatch
 
     m = MetadataMatch(
         provider="tmdb", id=1, title="X",

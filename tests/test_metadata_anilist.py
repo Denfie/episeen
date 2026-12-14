@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import responses
 
-from streamseeker.api.core.metadata.anilist import API_URL, AniListProvider
+from episeen.api.core.metadata.anilist import API_URL, AniListProvider
 
 
 def _body(media: list[dict]) -> dict:

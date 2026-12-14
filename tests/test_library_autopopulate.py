@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker.api.core.downloader.manager import DownloadManager
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.api.core.library.store import KIND_LIBRARY
+from episeen.api.core.downloader.manager import DownloadManager
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.api.core.library.store import KIND_LIBRARY
 
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(DownloadManager, None)
     Singleton._instances.pop(LibraryStore, None)
     yield

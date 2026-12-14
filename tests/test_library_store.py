@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker import paths
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library.store import (
+from episeen import paths
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library.store import (
     KIND_FAVORITES,
     KIND_LIBRARY,
     LibraryStore,
@@ -17,7 +17,7 @@ from streamseeker.api.core.library.store import (
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(LibraryStore, None)
     yield tmp_path
     Singleton._instances.pop(LibraryStore, None)

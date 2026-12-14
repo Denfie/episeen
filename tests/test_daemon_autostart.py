@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker.daemon import autostart
-from streamseeker.daemon.autostart import (
+from episeen.daemon import autostart
+from episeen.daemon.autostart import (
     LABEL,
     AutostartUnavailableError,
     LaunchdAdapter,
@@ -24,7 +24,7 @@ from streamseeker.daemon.autostart import (
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))  # adapters use Path.home()
     yield
 
@@ -41,7 +41,7 @@ def test_launchd_render_includes_core_elements() -> None:
     plist = LaunchdAdapter().render()
     assert '<?xml version="1.0"' in plist
     assert f"<string>{LABEL}</string>" in plist
-    assert "<string>streamseeker</string>" in plist
+    assert "<string>episeen</string>" in plist
     assert "<string>daemon</string>" in plist
     assert "<string>--foreground</string>" in plist
     assert "<key>KeepAlive</key>" in plist
@@ -49,14 +49,14 @@ def test_launchd_render_includes_core_elements() -> None:
 
 
 def test_launchd_render_includes_env_override_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("STREAMSEEKER_HOME", "/custom/home")
+    monkeypatch.setenv("EPISEEN_HOME", "/custom/home")
     plist = LaunchdAdapter().render()
     assert "EnvironmentVariables" in plist
     assert "/custom/home" in plist
 
 
 def test_launchd_render_omits_env_block_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("STREAMSEEKER_HOME", raising=False)
+    monkeypatch.delenv("EPISEEN_HOME", raising=False)
     plist = LaunchdAdapter().render()
     assert "EnvironmentVariables" not in plist
 
@@ -70,7 +70,7 @@ def test_launchd_uninstall_returns_false_when_missing() -> None:
 
 def test_systemd_unit_path_under_config_systemd_user() -> None:
     path = SystemdUserAdapter().unit_path()
-    assert path.parts[-3:] == ("systemd", "user", "streamseeker.service")
+    assert path.parts[-3:] == ("systemd", "user", "episeen.service")
 
 
 def test_systemd_render_has_required_sections() -> None:
@@ -86,9 +86,9 @@ def test_systemd_render_has_required_sections() -> None:
 
 
 def test_systemd_render_includes_env_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("STREAMSEEKER_HOME", "/tmp/streamseeker-home")
+    monkeypatch.setenv("EPISEEN_HOME", "/tmp/episeen-home")
     unit = SystemdUserAdapter().render()
-    assert "Environment=STREAMSEEKER_HOME=/tmp/streamseeker-home" in unit
+    assert "Environment=EPISEEN_HOME=/tmp/episeen-home" in unit
 
 
 def test_systemd_uninstall_returns_false_when_missing() -> None:
@@ -138,4 +138,34 @@ def test_install_writes_file_and_calls_activate(monkeypatch: pytest.MonkeyPatch)
     written = adapter.install()
     assert written.is_file()
     assert called == ["activate"]
-    assert "streamseeker" in written.read_text()
+    assert "episeen" in written.read_text()
+
+
+# --- entries from before the rename to Episeen -------------------------
+
+
+def test_legacy_adapters_use_the_old_names() -> None:
+    assert LaunchdAdapter(legacy=True).unit_path().name == "com.streamseeker.daemon.plist"
+    assert SystemdUserAdapter(legacy=True).unit_path().name == "streamseeker.service"
+    assert autostart.WindowsTaskSchedulerAdapter(legacy=True).unit_path() == Path("\\StreamSeeker Daemon")
+    assert LaunchdAdapter().unit_path().name == "com.episeen.daemon.plist"
+
+
+def test_remove_legacy_unloads_and_deletes_the_old_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "darwin")
+    old = LaunchdAdapter(legacy=True).unit_path()
+    old.parent.mkdir(parents=True)
+    old.write_text("<plist/>")
+    calls = []
+    monkeypatch.setattr(autostart.subprocess, "run", lambda args, **_kw: calls.append(args))
+
+    assert autostart.remove_legacy() is True
+
+    assert not old.exists()
+    assert calls == [["launchctl", "unload", "-w", str(old)]]
+    assert autostart.remove_legacy() is False
+
+
+def test_remove_legacy_is_quiet_without_autostart_support(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "openbsd7")
+    assert autostart.remove_legacy() is False

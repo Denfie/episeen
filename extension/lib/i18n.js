@@ -1,4 +1,4 @@
-// Tiny i18n runtime for the StreamSeeker popup + content scripts.
+// Tiny i18n runtime for the Episeen popup + content scripts.
 //
 // `window.streamseekerI18n.de` and `window.streamseekerI18n.en` are populated by
 // `extension/locales/{de,en}.js` (loaded as plain <script>s before

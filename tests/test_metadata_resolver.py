@@ -16,20 +16,20 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PIL import Image
 
-from streamseeker import paths
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.api.core.library.store import KIND_LIBRARY
-from streamseeker.api.core.metadata.anilist import AniListProvider
-from streamseeker.api.core.metadata.base import MetadataMatch
-from streamseeker.api.core.metadata.registry import (
+from episeen import paths
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.api.core.library.store import KIND_LIBRARY
+from episeen.api.core.metadata.anilist import AniListProvider
+from episeen.api.core.metadata.base import MetadataMatch
+from episeen.api.core.metadata.registry import (
     available_providers,
     build_provider,
     chain_for,
     register_provider,
 )
-from streamseeker.api.core.metadata.resolver import MetadataResolver
-from streamseeker.api.core.metadata.tmdb import TmdbProvider
+from episeen.api.core.metadata.resolver import MetadataResolver
+from episeen.api.core.metadata.tmdb import TmdbProvider
 
 
 def _write_config(**chains: list[str]) -> None:
@@ -39,7 +39,7 @@ def _write_config(**chains: list[str]) -> None:
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(LibraryStore, None)
     paths.credentials_file().write_text(json.dumps({"tmdb_api_key": "testkey"}))
     # Default: each test gets a single-provider chain so existing
@@ -140,7 +140,7 @@ def test_enrich_writes_external_block_and_downloads_images() -> None:
 
     png = _tiny_png_bytes()
     with patch.object(AniListProvider, "search", return_value=match), \
-         patch("streamseeker.api.core.metadata.resolver.requests.get",
+         patch("episeen.api.core.metadata.resolver.requests.get",
                side_effect=_mock_image_response(png)):
         assert MetadataResolver().enrich("aniworldto::oshi-no-ko") is True
 
@@ -169,7 +169,7 @@ def test_enrich_survives_image_download_failure() -> None:
         raise requests.ConnectionError("boom")
 
     with patch.object(AniListProvider, "search", return_value=match), \
-         patch("streamseeker.api.core.metadata.resolver.requests.get",
+         patch("episeen.api.core.metadata.resolver.requests.get",
                side_effect=fail_get):
         assert MetadataResolver().enrich("aniworldto::x") is True
 
@@ -231,7 +231,7 @@ def test_enrich_runs_full_chain_and_merges_all_hits() -> None:
     png = _tiny_png_bytes()
     with patch.object(AniListProvider, "search", return_value=ani_match), \
          patch.object(TmdbProvider, "search", return_value=tmdb_match), \
-         patch("streamseeker.api.core.metadata.resolver.requests.get",
+         patch("episeen.api.core.metadata.resolver.requests.get",
                side_effect=_mock_image_response(png)):
         assert MetadataResolver().enrich("aniworldto::x") is True
 

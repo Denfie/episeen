@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker import paths
+from episeen import paths
 
 
 @pytest.fixture
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point STREAMSEEKER_HOME at a temp dir so tests never touch the real home."""
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    """Point EPISEEN_HOME at a temp dir so tests never touch the real home."""
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -20,15 +20,86 @@ def test_home_uses_env_override(sandbox: Path) -> None:
 
 def test_home_expands_user_in_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("STREAMSEEKER_HOME", "~/alt-root")
+    monkeypatch.setenv("EPISEEN_HOME", "~/alt-root")
     assert paths.home() == (tmp_path / "alt-root").resolve()
 
 
-def test_home_default_is_dot_streamseeker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def user_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A fake user home without any override variable set."""
+    monkeypatch.delenv("EPISEEN_HOME", raising=False)
     monkeypatch.delenv("STREAMSEEKER_HOME", raising=False)
+    # Path.home() honors $HOME on POSIX, sufficient for these unit tests.
     monkeypatch.setenv("HOME", str(tmp_path))
-    # Path.home() honors $HOME on POSIX — sufficient for this unit test.
-    assert paths.home() == tmp_path / ".streamseeker"
+    return tmp_path
+
+
+def test_home_default_is_dot_episeen(user_home: Path) -> None:
+    assert paths.home() == user_home / ".episeen"
+
+
+def test_home_honors_the_old_override_variable(user_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STREAMSEEKER_HOME", str(user_home / "old-root"))
+    assert paths.home() == (user_home / "old-root").resolve()
+
+
+def test_home_keeps_an_unmigrated_old_folder(user_home: Path) -> None:
+    (user_home / ".streamseeker").mkdir()
+    assert paths.home() == user_home / ".streamseeker"
+
+
+def test_migrate_moves_the_old_folder_and_leaves_a_link(user_home: Path) -> None:
+    old = user_home / ".streamseeker"
+    (old / "extension").mkdir(parents=True)
+    (old / "config.json").write_text("{}")
+
+    assert paths.migrate_legacy_home() is True
+
+    new = user_home / ".episeen"
+    assert (new / "config.json").read_text() == "{}"
+    assert paths.home() == new
+    # The browser loaded the extension from the old path: it must still resolve.
+    assert old.is_symlink() and (old / "extension").resolve() == (new / "extension").resolve()
+    assert paths.migrate_legacy_home() is False
+
+    paths.remove_legacy_link()
+    assert not old.exists() and not old.is_symlink()
+    assert new.is_dir()
+
+
+def test_migrate_does_nothing_without_an_old_folder(user_home: Path) -> None:
+    assert paths.migrate_legacy_home() is False
+    assert not (user_home / ".episeen").exists()
+
+
+def test_migrate_does_nothing_when_both_folders_exist(user_home: Path) -> None:
+    (user_home / ".streamseeker").mkdir()
+    (user_home / ".episeen").mkdir()
+    assert paths.migrate_legacy_home() is False
+    assert not (user_home / ".streamseeker").is_symlink()
+
+
+def test_migrate_never_runs_with_an_override(user_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (user_home / ".streamseeker").mkdir()
+    monkeypatch.setenv("EPISEEN_HOME", str(user_home / "elsewhere"))
+    assert paths.migrate_legacy_home() is False
+    assert not (user_home / ".streamseeker").is_symlink()
+
+
+def test_migrate_moves_back_when_no_link_can_be_made(user_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    old = user_home / ".streamseeker"
+    old.mkdir()
+    (old / "config.json").write_text("{}")
+
+    def refuse(*_args, **_kwargs):
+        raise OSError("links not allowed")
+
+    monkeypatch.setattr(paths, "_link_dir", refuse)
+
+    assert paths.migrate_legacy_home() is False
+    assert (old / "config.json").read_text() == "{}"
+    assert not (user_home / ".episeen").exists()
+    assert paths.home() == old
 
 
 def test_core_subpaths_live_under_home(sandbox: Path) -> None:

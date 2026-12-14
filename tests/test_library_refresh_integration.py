@@ -11,18 +11,18 @@ from cleo.application import Application
 from cleo.testers.command_tester import CommandTester
 from fastapi.testclient import TestClient
 
-from streamseeker import paths
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.api.core.library.store import KIND_LIBRARY
-from streamseeker.api.core.metadata.resolver import MetadataResolver
-from streamseeker.console.commands.library.refresh import LibraryRefreshCommand
-from streamseeker.daemon.server import create_app
+from episeen import paths
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.api.core.library.store import KIND_LIBRARY
+from episeen.api.core.metadata.resolver import MetadataResolver
+from episeen.console.commands.library.refresh import LibraryRefreshCommand
+from episeen.daemon.server import create_app
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(LibraryStore, None)
     yield
     Singleton._instances.pop(LibraryStore, None)

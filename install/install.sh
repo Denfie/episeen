@@ -5,7 +5,7 @@
 #
 # Installs uv if needed (it brings its own Python), installs Episeen as a uv
 # tool, starts the background service (also at every login) and copies the
-# browser extension to ~/.streamseeker/extension. Running it again updates
+# browser extension to ~/.episeen/extension. Running it again updates
 # everything.
 #
 # For tests: EPISEEN_SOURCE replaces what gets installed (wheel, folder or
@@ -35,6 +35,16 @@ if ! command -v uv >/dev/null 2>&1; then
   fetch https://astral.sh/uv/install.sh | sh || fail "uv konnte nicht installiert werden."
 fi
 
+# Episeen used to be called StreamSeeker: remove that package first. Its data
+# folder moves to ~/.episeen on the first start, its autostart entry is
+# replaced below.
+if uv tool list 2>/dev/null | grep -q '^streamseeker '; then
+  uv tool uninstall streamseeker >/dev/null 2>&1 || true
+fi
+if command -v pipx >/dev/null 2>&1 && pipx list --short 2>/dev/null | grep -q '^streamseeker '; then
+  pipx uninstall streamseeker >/dev/null 2>&1 || true
+fi
+
 step "Installiere Episeen"
 uv tool install --force --quiet --python 3.12 "$SOURCE" || fail "Episeen konnte nicht installiert werden."
 uv tool update-shell >/dev/null 2>&1 || true
@@ -43,19 +53,19 @@ export PATH
 
 if [ "${EPISEEN_NO_SERVICE:-}" != "1" ]; then
   step "Starte den Hintergrunddienst (auch nach jeder Anmeldung)"
-  streamseeker daemon stop >/dev/null 2>&1 || true
+  episeen daemon stop >/dev/null 2>&1 || true
   # Autostart (LaunchAgent / systemd) also starts the service right away;
   # without it (e.g. no systemd) start it directly.
-  streamseeker daemon install-autostart >/dev/null 2>&1 || true
+  episeen daemon install-autostart >/dev/null 2>&1 || true
   tries=0
   until daemon_answers || [ "$tries" -ge 8 ]; do sleep 1; tries=$((tries + 1)); done
   if ! daemon_answers; then
-    streamseeker daemon start >/dev/null 2>&1 || true
+    episeen daemon start >/dev/null 2>&1 || true
     sleep 2
   fi
-  daemon_answers || fail "Der Hintergrunddienst startet nicht. Details stehen in ~/.streamseeker/logs/."
+  daemon_answers || fail "Der Hintergrunddienst startet nicht. Details stehen in ~/.episeen/logs/."
 fi
 
 step "Lege die Browser-Erweiterung bereit"
-streamseeker install-extension --update
+episeen install-extension --update
 printf '\nFertig. Episeen läuft. Später aktualisieren: denselben Befehl noch einmal ausführen.\n'

@@ -6,8 +6,8 @@ the network.
 
 import pytest
 
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.exceptions import LanguageError, ProviderError
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.exceptions import LanguageError, ProviderError
 
 
 SERIES_HTML = """
@@ -72,7 +72,7 @@ def _stub_requests(stream, pages: dict, json_pages: dict = None):
 
 @pytest.fixture()
 def aniworld():
-    from streamseeker.api.streams.aniworldto.aniworldto import AniworldtoStream
+    from episeen.api.streams.aniworldto.aniworldto import AniworldtoStream
     _reset_singleton(AniworldtoStream)
     stream = AniworldtoStream()
     stream.set_config({"output_folder": "downloads"})
@@ -82,7 +82,7 @@ def aniworld():
 
 @pytest.fixture()
 def sto():
-    from streamseeker.api.streams.sto.sto import StoStream
+    from episeen.api.streams.sto.sto import StoStream
     _reset_singleton(StoStream)
     stream = StoStream()
     stream.set_config({"output_folder": "downloads"})
@@ -94,7 +94,7 @@ BASE = "https://aniworld.to/anime/show"
 
 
 def test_factory_registers_only_concrete_streams():
-    from streamseeker.api.streams.stream_factory import StreamFactory
+    from episeen.api.streams.stream_factory import StreamFactory
     names = sorted(s.get_name() for s in StreamFactory().get_all())
     assert names == ["aniworldto", "sto"]
 
@@ -145,7 +145,7 @@ def test_aniworld_languages_keep_legacy_slugs(aniworld):
 
 
 def test_sto_languages_map_labels():
-    from streamseeker.api.streams.sto.sto import StoStream
+    from episeen.api.streams.sto.sto import StoStream
     stream = StoStream()
     assert stream.language_slug("1", "Deutsch") == "german"
     assert stream.language_slug("2", "Englisch") == "english"
@@ -167,7 +167,7 @@ def test_redirect_url_follows_play_url_for_language_and_provider(aniworld):
 
 
 def test_redirect_url_raises_without_matching_button(aniworld):
-    from streamseeker.api.core.exceptions import LinkUrlError
+    from episeen.api.core.exceptions import LinkUrlError
     _stub_requests(aniworld, {f"{BASE}/staffel-1/episode-1": EPISODE_HTML})
     with pytest.raises(LinkUrlError):
         aniworld._get_redirect_url(f"{BASE}/staffel-1/episode-1", "2", "VOE")
@@ -232,8 +232,8 @@ def test_download_tries_providers_and_raises_when_all_fail(aniworld, monkeypatch
 
 
 def test_download_raises_link_error_when_no_hoster_has_the_language(aniworld, monkeypatch):
-    from streamseeker.api.core.exceptions import LinkUrlError
-    # Language 2 is listed, but only by a hoster StreamSeeker cannot use.
+    from episeen.api.core.exceptions import LinkUrlError
+    # Language 2 is listed, but only by a hoster Episeen cannot use.
     _stub_requests(aniworld, {f"{BASE}/staffel-1/episode-1": EPISODE_HTML})
     aniworld.download_error = lambda *a, **k: None
     aniworld.is_downloaded = lambda path: False

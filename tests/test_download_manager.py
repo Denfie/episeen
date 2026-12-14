@@ -2,7 +2,7 @@
 Tests for DownloadManager queue operations.
 
 The DownloadManager uses a Singleton metaclass, so each test resets the singleton
-instance and points STREAMSEEKER_HOME at a temp dir to ensure full isolation.
+instance and points EPISEEN_HOME at a temp dir to ensure full isolation.
 """
 
 import json
@@ -10,7 +10,7 @@ import os
 import threading
 import pytest
 
-from streamseeker.api.core.helpers import Singleton
+from episeen.api.core.helpers import Singleton
 
 
 def _reset_singleton(cls):
@@ -22,15 +22,15 @@ def _reset_singleton(cls):
 def isolated_manager(tmp_path, monkeypatch):
     """
     Before each test:
-      - Point STREAMSEEKER_HOME at a temp dir so no real user data is touched.
+      - Point EPISEEN_HOME at a temp dir so no real user data is touched.
       - Clear the singleton instance so __init__ runs fresh.
 
     After each test:
       - Clear the singleton again to avoid cross-test pollution.
     """
-    from streamseeker.api.core.downloader.manager import DownloadManager
+    from episeen.api.core.downloader.manager import DownloadManager
 
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     _reset_singleton(DownloadManager)
 
     yield
@@ -43,7 +43,7 @@ def isolated_manager(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------
 
 def make_manager():
-    from streamseeker.api.core.downloader.manager import DownloadManager
+    from episeen.api.core.downloader.manager import DownloadManager
     return DownloadManager()
 
 
@@ -223,14 +223,14 @@ def test_queue_persistence():
     Enqueue items via one manager instance, then create a fresh singleton and
     verify the queue data is still there (loaded from the JSON file).
     """
-    from streamseeker.api.core.downloader.manager import DownloadManager
+    from episeen.api.core.downloader.manager import DownloadManager
 
     _reset_singleton(DownloadManager)
     m1 = DownloadManager()
     m1.enqueue(make_item("persist.mp4"))
 
     # Destroy the singleton so a new instance is created from scratch —
-    # STREAMSEEKER_HOME stays the same (set by the autouse fixture).
+    # EPISEEN_HOME stays the same (set by the autouse fixture).
     _reset_singleton(DownloadManager)
 
     m2 = DownloadManager()

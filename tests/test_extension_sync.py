@@ -1,4 +1,4 @@
-"""Tests for streamseeker.distribution.extension_sync."""
+"""Tests for episeen.distribution.extension_sync."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker.distribution import extension_sync
-from streamseeker.distribution.extension_sync import (
+from episeen.distribution import extension_sync
+from episeen.distribution.extension_sync import (
     _parse_version,
     link_extension,
     sync_extension,
@@ -31,7 +31,7 @@ def fake_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "home"
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(home))
+    monkeypatch.setenv("EPISEEN_HOME", str(home))
     return home
 
 
@@ -125,7 +125,7 @@ def test_skips_symlink_targets(fake_source: Path, isolated_home: Path) -> None:
 def test_no_source_when_repo_missing(
     isolated_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from streamseeker.distribution import sources
+    from episeen.distribution import sources
 
     def boom() -> Path:
         raise sources.SourceAssetMissingError("no extension dir")

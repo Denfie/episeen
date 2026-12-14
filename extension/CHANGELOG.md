@@ -7,6 +7,12 @@ required CLI version via the `minCliVersion` key in `manifest.json`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.37.0] - 2026-12-14
+
+### Changed
+- Hinweise im Popup nennen den neuen Befehl `episeen` (statt
+  `streamseeker`). Die Erweiterung läuft weiter mit CLI ab 0.6.4.
+
 ## [0.36.0] - 2026-12-14
 
 ### Changed

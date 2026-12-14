@@ -7,20 +7,20 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from streamseeker.api.core.downloader.manager import DownloadManager
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.daemon.server import create_app
+from episeen.api.core.downloader.manager import DownloadManager
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.daemon.server import create_app
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(DownloadManager, None)
     Singleton._instances.pop(LibraryStore, None)
     # Library-state cache is process-global; wipe between tests so the
     # previous test's tmp_path state can't leak into this one.
-    from streamseeker.daemon import server as _server
+    from episeen.daemon import server as _server
     _server._invalidate_library_state_cache()
     yield
     Singleton._instances.pop(DownloadManager, None)
@@ -58,7 +58,7 @@ def test_dashboard_returns_html(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "StreamSeeker" in response.text
+    assert "Episeen" in response.text
 
 
 # --- queue -------------------------------------------------------------
@@ -297,7 +297,7 @@ def test_favorites_promote_unknown_is_404(client: TestClient) -> None:
 
 
 def test_events_route_is_registered() -> None:
-    from streamseeker.daemon.server import create_app
+    from episeen.daemon.server import create_app
 
     app = create_app()
     paths_registered = {r.path for r in app.routes}
@@ -305,7 +305,7 @@ def test_events_route_is_registered() -> None:
 
 
 def test_build_status_payload_is_json_serializable() -> None:
-    from streamseeker.daemon.server import _build_status
+    from episeen.daemon.server import _build_status
 
     payload = _build_status()
     # Sanity: keys present, JSON-serializable
@@ -353,7 +353,7 @@ def test_cors_rejects_arbitrary_origin(client: TestClient) -> None:
 
 
 def _patch_handler(monkeypatch: pytest.MonkeyPatch, details_by_episode: dict) -> dict:
-    """Replace StreamseekerHandler so the structure endpoint sees a known
+    """Replace EpiseenHandler so the structure endpoint sees a known
     per-episode language map. ``details_by_episode`` is keyed by
     ``(season, episode)`` and returns what ``search_details`` would.
 
@@ -375,7 +375,7 @@ def _patch_handler(monkeypatch: pytest.MonkeyPatch, details_by_episode: dict) ->
             )
 
     monkeypatch.setattr(
-        "streamseeker.api.handler.StreamseekerHandler", lambda: _FakeHandler()
+        "episeen.api.handler.EpiseenHandler", lambda: _FakeHandler()
     )
     return {"calls": calls}
 

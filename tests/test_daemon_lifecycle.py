@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from streamseeker import paths
-from streamseeker.daemon import lifecycle
+from episeen import paths
+from episeen.daemon import lifecycle
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     yield
 
 

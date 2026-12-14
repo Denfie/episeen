@@ -9,7 +9,7 @@ import os
 import pytest
 from unittest.mock import patch, MagicMock
 
-from streamseeker.api.core.helpers import Singleton
+from episeen.api.core.helpers import Singleton
 
 
 def _reset_singleton(cls):
@@ -22,7 +22,7 @@ def isolated_helper(tmp_path):
     Point DownloadHelper's log files at tmp_path and reset the singleton before
     and after every test.
     """
-    from streamseeker.api.core.downloader.helper import DownloadHelper
+    from episeen.api.core.downloader.helper import DownloadHelper
 
     success_log = str(tmp_path / "logs" / "success.log")
     error_log = str(tmp_path / "logs" / "error.log")
@@ -32,7 +32,7 @@ def isolated_helper(tmp_path):
     _reset_singleton(DownloadHelper)
 
     # Patch the default log paths used inside __init__
-    with patch("streamseeker.api.core.downloader.helper.DownloadHelper.__init__",
+    with patch("episeen.api.core.downloader.helper.DownloadHelper.__init__",
                _make_init(success_log, error_log)):
         yield
 
@@ -41,7 +41,7 @@ def isolated_helper(tmp_path):
 
 def _make_init(success_log_path: str, error_log_path: str):
     """Return a replacement __init__ that points log handlers at tmp_path."""
-    from streamseeker.api.core.output_handler import OutputHandler
+    from episeen.api.core.output_handler import OutputHandler
 
     def patched_init(self):
         self.success_log_handler = OutputHandler(success_log_path)
@@ -53,7 +53,7 @@ def _make_init(success_log_path: str, error_log_path: str):
 
 
 def make_helper():
-    from streamseeker.api.core.downloader.helper import DownloadHelper
+    from episeen.api.core.downloader.helper import DownloadHelper
     return DownloadHelper()
 
 

@@ -10,6 +10,28 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+### Changed
+
+- StreamSeeker heißt jetzt Episeen, auch im Befehl, im Paket und im
+  Datenordner: `episeen` statt `streamseeker`, `~/.episeen/` statt
+  `~/.streamseeker/`, `EPISEEN_HOME` statt `STREAMSEEKER_HOME`.
+- Beim ersten Start zieht ein vorhandenes `~/.streamseeker/` nach
+  `~/.episeen/` um; am alten Ort bleibt ein Verweis, damit die
+  Browser-Erweiterung ohne neues Laden weiterläuft. Lässt sich kein Verweis
+  anlegen, bleibt der Ordner, wo er ist.
+- Der Autostart heißt jetzt `com.episeen.daemon` (macOS), `episeen.service`
+  (Linux) bzw. „Episeen Daemon“ (Windows). `daemon install-autostart`,
+  `daemon uninstall-autostart` und `uninstall` entfernen den alten Eintrag.
+- Die Installationszeile entfernt eine vorhandene StreamSeeker-Installation
+  (uv oder pipx) und installiert Episeen.
+
+### Deprecated
+
+- Der Befehl `streamseeker` und die Variable `STREAMSEEKER_HOME` funktionieren
+  bis Version 1.0 weiter; der Befehl weist auf `episeen` hin.
+
 ## [0.6.4] - 2026-12-14
 
 ### Changed

@@ -139,7 +139,7 @@ syncSiteScripts();
 
 // ---------- self-update via daemon-managed disk copy ---------------------
 //
-// The CLI's daemon syncs ~/.streamseeker/extension/ with the bundled source on
+// The CLI's daemon syncs ~/.episeen/extension/ with the bundled source on
 // every startup. When the on-disk version is newer than what we are running,
 // chrome.runtime.reload() makes Chrome re-read the unpacked folder and
 // transparently brings us up to that version. No user action needed.

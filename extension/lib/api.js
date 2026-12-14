@@ -1,4 +1,4 @@
-// Thin HTTP client talking to the StreamSeeker daemon on 127.0.0.1:8765.
+// Thin HTTP client talking to the Episeen daemon on 127.0.0.1:8765.
 // Exposed as `window.streamseekerApi` for content scripts (no ES modules in MV3
 // content-script context) and `globalThis.streamseekerApi` for the popup/background.
 
@@ -19,7 +19,7 @@
 
   async function relay(message) {
     const response = await chrome.runtime.sendMessage(message);
-    if (!response) throw new Error("StreamSeeker background not reachable");
+    if (!response) throw new Error("Episeen background not reachable");
     if (response.error) {
       const err = new Error(response.error);
       err.status = response.status;

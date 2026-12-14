@@ -13,7 +13,7 @@ Usage:
     open http://127.0.0.1:8899/popup/popup.html
 
 --api points the popup at another daemon, e.g. one started on a demo
-STREAMSEEKER_HOME for screenshots with sample data.
+EPISEEN_HOME for screenshots with sample data.
 
 Nothing is written to disk; the extension files are served as they are, only
 popup.html gets the two stand-in scripts injected on the fly.

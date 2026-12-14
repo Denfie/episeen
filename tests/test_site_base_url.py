@@ -12,17 +12,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.daemon.server import create_app, normalize_base_url
+from episeen.api.core.helpers import Singleton
+from episeen.daemon.server import create_app, normalize_base_url
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
-    from streamseeker.api.handler import StreamseekerHandler
-    Singleton._instances.pop(StreamseekerHandler, None)
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
+    from episeen.api.handler import EpiseenHandler
+    Singleton._instances.pop(EpiseenHandler, None)
     yield tmp_path
-    Singleton._instances.pop(StreamseekerHandler, None)
+    Singleton._instances.pop(EpiseenHandler, None)
 
 
 @pytest.fixture
@@ -66,10 +66,10 @@ def test_settings_reject_invalid_base_url(client: TestClient, sandbox: Path):
 
 
 def test_base_url_applies_live_to_streams(client: TestClient):
-    from streamseeker.api.handler import StreamseekerHandler
-    from streamseeker.api.streams.sto.sto import StoStream
+    from episeen.api.handler import EpiseenHandler
+    from episeen.api.streams.sto.sto import StoStream
 
-    handler = StreamseekerHandler()
+    handler = EpiseenHandler()
     stream = StoStream()
     stream.set_config(handler.config)
     assert stream.build_url("show") == "https://s.to/serie/show"

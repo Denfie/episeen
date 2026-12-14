@@ -3,7 +3,7 @@
   "name": "Episeen",
   "short_name": "Episeen",
   "description": "Keep track of the episodes you have seen on aniworld.to and s.to.",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "minimum_chrome_version": "116",
 
   "minCliVersion": "0.6.4",

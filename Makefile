@@ -2,7 +2,7 @@
 
 # Use the Python from the active virtualenv (if any) otherwise system python3.
 PY ?= python3
-CLI = $(PY) -m streamseeker
+CLI = $(PY) -m episeen
 
 ## Application commands
 run:

@@ -1,14 +1,14 @@
 """Global test setup — isolate every test from the dev machine's real
-``~/.streamseeker/`` and from any daemon running on it.
+``~/.episeen/`` and from any daemon running on it.
 
 Two autouse fixtures:
 
 1. ``_isolate_home`` (session-wide guarantee, per-test override): every test
-   gets ``STREAMSEEKER_HOME`` pointed at a per-test ``tmp_path``. This is
+   gets ``EPISEEN_HOME`` pointed at a per-test ``tmp_path``. This is
    load-bearing: ``LibraryStore`` and friends are singletons that read
    ``paths.home()`` lazily, and a misconfigured test would otherwise write
    real user data (your live anime collection!) to disk. Tests that want a
-   different home can still ``monkeypatch.setenv("STREAMSEEKER_HOME", …)``
+   different home can still ``monkeypatch.setenv("EPISEEN_HOME", …)``
    themselves — the later set wins.
 
 2. ``_no_real_daemon``: stubs ``daemon_client.is_daemon_running`` so the
@@ -26,19 +26,19 @@ import pytest
 
 def _reset_singletons():
     """Clear cached singletons so the next test rebuilds them against the
-    current ``STREAMSEEKER_HOME``. Cheap; safe to call from every fixture."""
-    from streamseeker.api.core.helpers import Singleton
+    current ``EPISEEN_HOME``. Cheap; safe to call from every fixture."""
+    from episeen.api.core.helpers import Singleton
     Singleton._instances.clear()
 
 
 @pytest.fixture(autouse=True)
 def _isolate_home(request, tmp_path, monkeypatch):
-    """Point ``STREAMSEEKER_HOME`` at a per-test temp dir.
+    """Point ``EPISEEN_HOME`` at a per-test temp dir.
 
     Skipped for the small handful of tests that explicitly verify path
     behavior with a custom env layout (they do their own setenv).
     """
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path / "streamseeker-home"))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path / "episeen-home"))
     _reset_singletons()
     yield
     _reset_singletons()
@@ -50,7 +50,7 @@ def _no_real_daemon(request, monkeypatch):
 
     This prevents LibraryBackend and Handler from picking up a daemon that
     the developer happens to have running locally (which would cause tests
-    to write to the real ``~/.streamseeker/``).
+    to write to the real ``~/.episeen/``).
 
     Skipped for tests that deliberately exercise ``is_daemon_running`` /
     ``daemon_client`` wiring itself.
@@ -59,7 +59,7 @@ def _no_real_daemon(request, monkeypatch):
     if "test_daemon_client.py" in test_path:
         return
 
-    from streamseeker.api.core import daemon_client
+    from episeen.api.core import daemon_client
 
     monkeypatch.setattr(daemon_client, "is_daemon_running", lambda **_kw: False)
 
@@ -69,7 +69,7 @@ def _no_background_enrich(request, monkeypatch):
     """Stub every code path that spawns a background thread doing HTTP work
     + writing back to the LibraryStore. Daemon threads share the *process*
     ``os.environ``, not the test's ``monkeypatch.setenv`` lifetime — once
-    the fixture restores ``STREAMSEEKER_HOME``, those threads see the
+    the fixture restores ``EPISEEN_HOME``, those threads see the
     *real* home and corrupt the user's live collection.
 
     Confirmed leak paths (each previously bit us):
@@ -96,7 +96,7 @@ def _no_background_enrich(request, monkeypatch):
     if needs_resolver:
         return
 
-    from streamseeker.api.core.metadata import resolver as resolver_mod
+    from episeen.api.core.metadata import resolver as resolver_mod
 
     monkeypatch.setattr(
         resolver_mod.MetadataResolver, "enrich",
@@ -108,7 +108,7 @@ def _no_background_enrich(request, monkeypatch):
     # and friends), so we patch the symbol on the ``server`` module
     # lazily — if the module hasn't loaded, there's nothing to patch.
     try:
-        from streamseeker.daemon import server as server_mod
+        from episeen.daemon import server as server_mod
         monkeypatch.setattr(
             server_mod, "_ensure_library_stub_async",
             lambda *args, **kwargs: None,

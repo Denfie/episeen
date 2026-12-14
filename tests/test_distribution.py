@@ -10,23 +10,23 @@ import pytest
 from cleo.application import Application
 from cleo.testers.command_tester import CommandTester
 
-from streamseeker import paths
-from streamseeker.console.commands.install_desktop_icon import (
+from episeen import paths
+from episeen.console.commands.install_desktop_icon import (
     InstallDesktopIconCommand,
 )
-from streamseeker.console.commands.install_extension import InstallExtensionCommand
-from streamseeker.console.commands.uninstall import UninstallCommand
-from streamseeker.console.commands.uninstall_desktop_icon import (
+from episeen.console.commands.install_extension import InstallExtensionCommand
+from episeen.console.commands.uninstall import UninstallCommand
+from episeen.console.commands.uninstall_desktop_icon import (
     UninstallDesktopIconCommand,
 )
-from streamseeker.console.commands.uninstall_extension import UninstallExtensionCommand
-from streamseeker.distribution import desktop as desktop_icon
-from streamseeker.distribution.sources import source_extension_dir
+from episeen.console.commands.uninstall_extension import UninstallExtensionCommand
+from episeen.distribution import desktop as desktop_icon
+from episeen.distribution.sources import source_extension_dir
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     # Prevent every test from poking real ~/Desktop or browser.
     monkeypatch.setenv("HOME", str(tmp_path / "fakehome"))
     (tmp_path / "fakehome").mkdir()
@@ -54,7 +54,7 @@ def test_source_extension_dir_finds_repo_checkout() -> None:
 
 def test_install_extension_copies_and_prints_steps() -> None:
     with patch(
-        "streamseeker.console.commands.install_extension._open_folder"
+        "episeen.console.commands.install_extension._open_folder"
     ) as mock_open:
         exit_code, output = _run(InstallExtensionCommand, "--no-open")
     assert exit_code == 0
@@ -87,7 +87,7 @@ def test_install_extension_update_overwrites() -> None:
 
 def test_install_extension_opens_the_extension_folder_by_default() -> None:
     with patch(
-        "streamseeker.console.commands.install_extension._open_folder"
+        "episeen.console.commands.install_extension._open_folder"
     ) as mock_open:
         exit_code, _ = _run(InstallExtensionCommand, "")
     assert exit_code == 0
@@ -100,7 +100,7 @@ def test_install_extension_opens_the_extension_folder_by_default() -> None:
 def test_open_folder_uses_the_platform_file_manager(
     platform: str, opener: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from streamseeker.console.commands import install_extension
+    from episeen.console.commands import install_extension
 
     monkeypatch.setattr(sys, "platform", platform)
     with patch.object(install_extension.subprocess, "run") as run:
@@ -135,7 +135,7 @@ def test_install_desktop_icon_macos_creates_command_file(
     monkeypatch.setattr(sys, "platform", "darwin")
     exit_code, _ = _run(InstallDesktopIconCommand)
     assert exit_code == 0
-    command_file = Path.home() / "Desktop" / "StreamSeeker.command"
+    command_file = Path.home() / "Desktop" / "Episeen.command"
     assert command_file.is_file()
     assert "open" in command_file.read_text()
     # must be executable
@@ -149,7 +149,7 @@ def test_install_desktop_icon_linux_writes_desktop_entry(
     (Path.home() / "Desktop").mkdir()
     exit_code, _ = _run(InstallDesktopIconCommand)
     assert exit_code == 0
-    apps_file = Path.home() / ".local" / "share" / "applications" / "streamseeker.desktop"
+    apps_file = Path.home() / ".local" / "share" / "applications" / "episeen.desktop"
     assert apps_file.is_file()
     content = apps_file.read_text()
     assert "[Desktop Entry]" in content
@@ -164,7 +164,7 @@ def test_uninstall_desktop_icon_removes_all_candidates(
     exit_code, output = _run(UninstallDesktopIconCommand)
     assert exit_code == 0
     assert "Removed" in output
-    assert not (Path.home() / "Desktop" / "StreamSeeker.command").exists()
+    assert not (Path.home() / "Desktop" / "Episeen.command").exists()
 
 
 def test_uninstall_desktop_icon_noop_when_missing() -> None:
@@ -182,7 +182,7 @@ def test_uninstall_runs_all_steps(monkeypatch: pytest.MonkeyPatch) -> None:
     (paths.extension_dir() / "manifest.json").write_text("{}")
 
     # Stub out autostart + desktop + daemon-stop to avoid OS side effects.
-    from streamseeker.console.commands import uninstall as uninstall_mod
+    from episeen.console.commands import uninstall as uninstall_mod
 
     class FakeAdapter:
         def uninstall(self): return True
@@ -198,11 +198,11 @@ def test_uninstall_runs_all_steps(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_uninstall_purge_deletes_home(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Put something under ~/.streamseeker/
+    # Put something under ~/.episeen/
     paths.logs_dir().mkdir(parents=True)
     (paths.logs_dir() / "marker").write_text("x")
 
-    from streamseeker.console.commands import uninstall as uninstall_mod
+    from episeen.console.commands import uninstall as uninstall_mod
 
     class FakeAdapter:
         def uninstall(self): return False
@@ -219,7 +219,7 @@ def test_uninstall_purge_deletes_home(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_uninstall_without_force_exits_on_decline(monkeypatch: pytest.MonkeyPatch) -> None:
     """When the user answers "no", nothing is removed."""
-    from streamseeker.console.commands import uninstall as uninstall_mod
+    from episeen.console.commands import uninstall as uninstall_mod
     monkeypatch.setattr(uninstall_mod.lifecycle, "is_running", lambda: False)
 
     # Pre-create extension folder; declining the prompt must keep it.
@@ -240,28 +240,28 @@ def test_uninstall_without_force_exits_on_decline(monkeypatch: pytest.MonkeyPatc
 def test_windows_task_scheduler_render_contains_foreground_flag(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from streamseeker.daemon import autostart
+    from episeen.daemon import autostart
 
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(autostart.shutil, "which", lambda _: "schtasks.exe")
     adapter = autostart.get_adapter()
     assert isinstance(adapter, autostart.WindowsTaskSchedulerAdapter)
     command = adapter.render()
-    assert "streamseeker" in command
+    assert "episeen" in command
     assert "--foreground" in command
 
 
 def test_installed_package_finds_the_bundled_extension(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A wheel install has no git checkout: the extension ships inside the
-    package as ``streamseeker/_bundled/extension``."""
-    import streamseeker
+    package as ``episeen/_bundled/extension``."""
+    import episeen
 
-    package = tmp_path / "site-packages" / "streamseeker"
+    package = tmp_path / "site-packages" / "episeen"
     bundled = package / "_bundled" / "extension"
     bundled.mkdir(parents=True)
     (bundled / "manifest.json").write_text("{}")
     (package / "__init__.py").write_text("")
-    monkeypatch.setattr(streamseeker, "__file__", str(package / "__init__.py"))
+    monkeypatch.setattr(episeen, "__file__", str(package / "__init__.py"))
 
     assert source_extension_dir() == bundled.resolve()
 
@@ -273,4 +273,4 @@ def test_wheel_config_bundles_the_extension() -> None:
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
     config = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     force_include = config["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
-    assert force_include["extension"] == "streamseeker/_bundled/extension"
+    assert force_include["extension"] == "episeen/_bundled/extension"

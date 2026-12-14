@@ -7,7 +7,7 @@ import pytest
 from cleo.application import Application
 from cleo.testers.command_tester import CommandTester
 
-from streamseeker.console.commands.migrate import MigrateCommand
+from episeen.console.commands.migrate import MigrateCommand
 
 
 @pytest.fixture
@@ -24,8 +24,8 @@ def legacy_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def new_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    home = tmp_path / "dotstreamseeker"
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(home))
+    home = tmp_path / "dotepiseen"
+    monkeypatch.setenv("EPISEEN_HOME", str(home))
     return home
 
 
@@ -40,7 +40,7 @@ def _run(command: str = "migrate", opts: str = "") -> tuple[int, str]:
 
 def test_migrate_noop_when_no_legacy_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)  # empty dir, no legacy markers
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path / "home"))
     exit_code, output = _run()
     assert exit_code == 0
     assert "nothing to migrate" in output.lower()

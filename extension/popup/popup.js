@@ -653,7 +653,7 @@
     return builder ? builder(row.slug) : null;
   }
 
-  // Mirror of streamseeker.api.core.metadata.base.localize_block — when an
+  // Mirror of episeen.api.core.metadata.base.localize_block — when an
   // external block carries translations[lang], overlay {title, overview,
   // genres, tagline} from there; otherwise return the block unchanged so
   // English (the primary fetch language) acts as the universal fallback.

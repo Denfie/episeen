@@ -8,11 +8,11 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
-from streamseeker.api.core.downloader.manager import DownloadManager
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.api.core.library.store import KIND_LIBRARY
-from streamseeker.api.core.library.updates import (
+from episeen.api.core.downloader.manager import DownloadManager
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.api.core.library.store import KIND_LIBRARY
+from episeen.api.core.library.updates import (
     CheckResult,
     build_signature,
     check_entry,
@@ -20,12 +20,12 @@ from streamseeker.api.core.library.updates import (
     diff_signatures,
     dismiss_updates,
 )
-from streamseeker.daemon.server import create_app
+from episeen.daemon.server import create_app
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(DownloadManager, None)
     Singleton._instances.pop(LibraryStore, None)
     yield
@@ -171,7 +171,7 @@ def test_dismiss_updates_returns_false_for_unknown_key() -> None:
 
 
 def test_dismiss_all_updates_clears_every_entry() -> None:
-    from streamseeker.api.core.library.updates import dismiss_all_updates
+    from episeen.api.core.library.updates import dismiss_all_updates
 
     store = LibraryStore()
     store.add(KIND_LIBRARY, {
@@ -193,7 +193,7 @@ def test_dismiss_all_updates_clears_every_entry() -> None:
 
 
 def test_dismiss_all_updates_idempotent_on_empty_state() -> None:
-    from streamseeker.api.core.library.updates import dismiss_all_updates
+    from episeen.api.core.library.updates import dismiss_all_updates
 
     store = LibraryStore()
     store.add(KIND_LIBRARY, {"stream": "aniworldto", "slug": "x"})
@@ -338,7 +338,7 @@ def test_check_entry_updates_season_totals_without_season_zero() -> None:
 
 
 def test_library_check_endpoint_refreshes_stale_entry_only(client: TestClient, monkeypatch) -> None:
-    from streamseeker.api.core.library import updates as updates_mod
+    from episeen.api.core.library import updates as updates_mod
 
     store = LibraryStore()
     store.add(KIND_LIBRARY, {"stream": "aniworldto", "slug": "show"})
@@ -368,7 +368,7 @@ def test_library_check_endpoint_runs_concurrent_calls_once(client: TestClient, m
     import threading
     import time
     from datetime import datetime, timezone
-    from streamseeker.api.core.library import updates as updates_mod
+    from episeen.api.core.library import updates as updates_mod
 
     store = LibraryStore()
     store.add(KIND_LIBRARY, {"stream": "aniworldto", "slug": "busy"})

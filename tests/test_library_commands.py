@@ -8,24 +8,24 @@ import pytest
 from cleo.application import Application
 from cleo.testers.command_tester import CommandTester
 
-from streamseeker.api.core.helpers import Singleton
-from streamseeker.api.core.library import LibraryStore
-from streamseeker.api.core.library.store import KIND_FAVORITES, KIND_LIBRARY
-from streamseeker.console.commands.favorite.add import FavoriteAddCommand
-from streamseeker.console.commands.favorite.list import FavoriteListCommand
-from streamseeker.console.commands.favorite.promote import FavoritePromoteCommand
-from streamseeker.console.commands.favorite.remove import FavoriteRemoveCommand
-from streamseeker.console.commands.favorite.search import FavoriteSearchCommand
-from streamseeker.console.commands.library.list import LibraryListCommand
-from streamseeker.console.commands.library.remove import LibraryRemoveCommand
-from streamseeker.console.commands.library.search import LibrarySearchCommand
-from streamseeker.console.commands.library.show import LibraryShowCommand
-from streamseeker.console.commands.library.stats import LibraryStatsCommand
+from episeen.api.core.helpers import Singleton
+from episeen.api.core.library import LibraryStore
+from episeen.api.core.library.store import KIND_FAVORITES, KIND_LIBRARY
+from episeen.console.commands.favorite.add import FavoriteAddCommand
+from episeen.console.commands.favorite.list import FavoriteListCommand
+from episeen.console.commands.favorite.promote import FavoritePromoteCommand
+from episeen.console.commands.favorite.remove import FavoriteRemoveCommand
+from episeen.console.commands.favorite.search import FavoriteSearchCommand
+from episeen.console.commands.library.list import LibraryListCommand
+from episeen.console.commands.library.remove import LibraryRemoveCommand
+from episeen.console.commands.library.search import LibrarySearchCommand
+from episeen.console.commands.library.show import LibraryShowCommand
+from episeen.console.commands.library.stats import LibraryStatsCommand
 
 
 @pytest.fixture(autouse=True)
 def sandbox(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path))
+    monkeypatch.setenv("EPISEEN_HOME", str(tmp_path))
     Singleton._instances.pop(LibraryStore, None)
     yield
     Singleton._instances.pop(LibraryStore, None)
