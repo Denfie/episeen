@@ -2,7 +2,7 @@
   <img src="extension/icons/streamseeker-master.svg" alt="Episeen-Logo: Fernseher mit Haken" width="96"/>
 </p>
 
-# Episeen
+# EPISEEN
 
 Ihr wollt bei euren Animes und Serien auf dem aktuellen Stand bleiben? Dann
 nutzt Episeen zusammen mit **aniworld.to** und **s.to**, um über neue
@@ -26,12 +26,13 @@ verpasst.
 - [Features](#features)
 - [So sieht das aus](#so-sieht-das-aus)
 - [Installation](#installation)
-    - [Voraussetzungen](#voraussetzungen)
-    - [Variante A: pipx (empfohlen)](#variante-a-pipx-empfohlen)
-    - [Variante B: Editable pip install (für Entwickler)](#variante-b-editable-pip-install-für-entwickler)
+    - [Schritt 1: Programm installieren](#schritt-1-programm-installieren)
+    - [Schritt 2: Erweiterung im Browser hinzufügen](#schritt-2-erweiterung-im-browser-hinzufügen)
+    - [Aktualisieren](#aktualisieren)
+    - [Deinstallieren](#deinstallieren)
+    - [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
+- [Einstellungen](#einstellungen)
     - [Datenablage](#datenablage)
-    - [Daemon starten](#daemon-starten)
-    - [Browser-Extension installieren](#browser-extension-installieren)
     - [Seitenadressen](#seitenadressen)
     - [Optional: TMDb-API-Key für Metadaten](#optional-tmdb-api-key-für-metadaten)
 - [Entwicklung](#entwicklung)
@@ -120,67 +121,125 @@ Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
 
 ## Installation
 
-### Voraussetzungen
+Episeen hat zwei Teile: ein kleines Programm, das unsichtbar im Hintergrund
+läuft, und die Erweiterung für deinen Browser (Chrome, Brave, Edge oder ein
+anderer Chromium-Browser). Du brauchst keine Vorkenntnisse und keine
+Administratorrechte, alles landet in deinem Benutzerordner. Rechne mit etwa
+fünf Minuten.
 
-- **Python 3.11 oder neuer** (macOS / Linux / Windows)
-- **[FFmpeg](https://ffmpeg.org)** im `PATH` (für die lokale Ablage von
-  Folgen in der Sammlung)
-    - macOS: `brew install ffmpeg`
-    - Linux: `apt install ffmpeg` (oder Äquivalent)
-    - Windows: `winget install Gyan.FFmpeg`
+### Schritt 1: Programm installieren
 
-Das Paket ist PEP 621-konform und installiert sich mit Standard-`pip` bzw.
-`pipx`.
+Du kopierst eine Zeile in ein Befehlsfenster und drückst Enter. Den Rest
+erledigt das Installationsprogramm.
 
-### Variante A: pipx (empfohlen)
+#### Windows
 
-[pipx](https://pypa.github.io/pipx/) installiert Python-Programme in isolierten
-Umgebungen und legt einen Launcher auf den `PATH`.
+1. Auf **Start** klicken, `PowerShell` eintippen und **Windows PowerShell**
+   öffnen.
+2. Diese Zeile kopieren, mit einem **Rechtsklick** in das Fenster einfügen
+   und **Enter** drücken:
 
-```bash
-# pipx einmalig installieren
-brew install pipx           # macOS
-# oder: python3 -m pip install --user pipx && pipx ensurepath
-# oder: apt install pipx    # Ubuntu 23.04+
+   ```powershell
+   irm https://raw.githubusercontent.com/Denfie/episeen/main/install/install.ps1 | iex
+   ```
 
-# Episeen aus dem Git-Repo installieren (ohne Checkout)
-pipx install git+https://github.com/Denfie/episeen.git
+#### macOS
 
-# Update auf die neueste Version
-pipx upgrade streamseeker
+1. **Terminal** öffnen: `Cmd` + `Leertaste` drücken, `Terminal` eintippen,
+   **Enter**.
+2. Diese Zeile kopieren, mit `Cmd` + `V` einfügen und **Enter** drücken:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Denfie/episeen/main/install/install.sh | sh
+   ```
+
+#### Linux
+
+1. Ein **Terminal** öffnen (bei vielen Systemen `Strg` + `Alt` + `T`).
+2. Diese Zeile mit `Strg` + `Umschalt` + `V` einfügen und **Enter** drücken:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Denfie/episeen/main/install/install.sh | sh
+   ```
+
+   Meldet das Terminal, dass `curl` fehlt, nimm diese Zeile:
+
+   ```sh
+   wget -qO- https://raw.githubusercontent.com/Denfie/episeen/main/install/install.sh | sh
+   ```
+
+Das Installationsprogramm
+
+- installiert [uv](https://docs.astral.sh/uv/), ein Werkzeug, das Episeen
+  samt passendem Python bereitstellt (ein vorhandenes Python bleibt
+  unverändert),
+- installiert Episeen,
+- startet den Hintergrunddienst und richtet ihn so ein, dass er bei jeder
+  Anmeldung von selbst startet,
+- legt die Browser-Erweiterung in den Ordner `.streamseeker/extension` in
+  deinem Benutzerordner und öffnet diesen Ordner.
+
+Wer vorher nachlesen möchte, was genau passiert: Die Skripte liegen unter
+[install/](install/).
+
+### Schritt 2: Erweiterung im Browser hinzufügen
+
+Die Erweiterung steht nicht im Chrome Web Store. Du fügst sie deshalb einmal
+selbst hinzu:
+
+1. Diese Adresse in die Adresszeile des Browsers eingeben und **Enter**
+   drücken:
+   - Chrome: `chrome://extensions`
+   - Brave: `brave://extensions`
+   - Edge: `edge://extensions`
+2. Den Schalter **Entwicklermodus** einschalten (Chrome und Brave: oben
+   rechts, Edge: links).
+3. **Entpackte Erweiterung laden** klicken und den Ordner `extension`
+   wählen, den das Installationsprogramm geöffnet hat:
+   - Windows: `C:\Users\<dein Name>\.streamseeker\extension`
+   - macOS: `/Users/<dein Name>/.streamseeker/extension`. Der Ordner ist
+     versteckt: Im Auswahlfenster `Cmd` + `Umschalt` + `G` drücken und
+     `~/.streamseeker/extension` eingeben.
+   - Linux: `/home/<dein Name>/.streamseeker/extension`. Versteckte Ordner
+     zeigt `Strg` + `H`.
+4. Über das **Puzzle-Symbol** neben der Adresszeile die Erweiterung
+   **anheften**, damit das EPISEEN-Logo immer zu sehen ist.
+5. Eine Serie auf aniworld.to oder s.to öffnen. Fragt der Browser nach dem
+   Zugriff auf die Seite, erlauben. Schon offene Tabs dieser Seiten einmal neu
+   laden.
+
+Manche Browser erinnern beim Start daran, dass eine Erweiterung im
+Entwicklermodus aktiv ist. Diesen Hinweis kannst du schließen.
+
+### Aktualisieren
+
+Dieselbe Zeile wie bei der Installation noch einmal ausführen. Die
+Erweiterung im Browser lädt sich danach innerhalb weniger Minuten von selbst
+neu.
+
+### Deinstallieren
+
+In PowerShell bzw. im Terminal:
+
+```sh
+streamseeker uninstall
+uv tool uninstall streamseeker
 ```
 
-Alternativ aus einem lokalen Checkout:
+Danach die Erweiterung unter `chrome://extensions` (bzw. `brave://` oder
+`edge://`) entfernen. Deine Sammlung bleibt im Ordner `.streamseeker`
+erhalten; `streamseeker uninstall --purge` löscht auch sie.
 
-```bash
-git clone https://github.com/Denfie/episeen.git
-pipx install ./episeen
-```
+### Wenn etwas nicht klappt
 
-Nach einem Update aktualisiert der Daemon beim nächsten Start auch die
-Browser-Extension; sie lädt sich danach selbst neu.
+- **Das Popup meldet, dass der Hintergrunddienst nicht erreichbar ist:** die
+  Installationszeile noch einmal ausführen oder in PowerShell bzw. im
+  Terminal `streamseeker daemon start` eingeben.
+- **Der Befehl `streamseeker` wird nicht gefunden:** das Fenster schließen
+  und ein neues öffnen.
+- Protokolle liegen im Ordner `.streamseeker/logs` in deinem Benutzerordner.
 
-### Variante B: Editable pip install (für Entwickler)
-
-```bash
-git clone https://github.com/Denfie/episeen.git
-cd episeen
-python3 -m venv .venv
-source .venv/bin/activate               # Linux / macOS
-# .\.venv\Scripts\activate              # Windows
-
-pip install -e '.[dev]'                 # Runtime + Test-Abhängigkeiten
-pytest                                  # Tests
-streamseeker daemon start               # Hintergrunddienst starten
-```
-
-Das `Makefile` bietet Kurzformen:
-
-```bash
-make install-dev     # pip install -e '.[dev]'
-make test            # pytest
-make daemon-start    # streamseeker daemon start
-```
+## Einstellungen
 
 ### Datenablage
 
@@ -190,40 +249,10 @@ deine Sammlung aufnimmst, liegen im Sammlungsordner darunter; einen anderen
 Ordner legst du in `~/.streamseeker/config.json` über `output_folder` fest. Der Basispfad lässt sich über die
 Umgebungsvariable `STREAMSEEKER_HOME` umbiegen.
 
-### Daemon starten
-
-Der Daemon stellt die HTTP-API bereit, mit der die Extension arbeitet.
-
-```bash
-streamseeker daemon start
-streamseeker daemon status
-```
-
-Er lauscht ausschließlich lokal auf `http://127.0.0.1:8765`.
-
-Autostart beim Login (macOS LaunchAgent / Linux systemd user unit):
-
-```bash
-streamseeker daemon install-autostart
-```
-
-### Browser-Extension installieren
-
-```bash
-streamseeker install-extension
-```
-
-Der Befehl kopiert die Extension nach `~/.streamseeker/extension/` und öffnet
-die Erweiterungsseite des Browsers. Dort:
-
-1. **Entwicklermodus** oben rechts aktivieren.
-2. **Entpackte Erweiterung laden** klicken.
-3. Den Ordner `~/.streamseeker/extension/` auswählen.
-4. Beim ersten Besuch einer unterstützten Seite den **Zugriff auf die Seite**
-   erlauben (über das Puzzle-Symbol). Ohne diese Erlaubnis bleibt die Seite
-   unverändert.
-
-Bereits geöffnete Tabs von aniworld.to / s.to danach einmal neu laden.
+Für die lokale Ablage von Folgen in der Sammlung braucht Episeen
+zusätzlich [FFmpeg](https://ffmpeg.org): unter Windows
+`winget install Gyan.FFmpeg`, unter macOS `brew install ffmpeg`, unter Linux
+zum Beispiel `sudo apt install ffmpeg`.
 
 ### Seitenadressen
 
@@ -248,8 +277,25 @@ Episeen automatisch die keyfreien Quellen.
 
 ## Entwicklung
 
+Aus dem Quellcode, mit Tests:
+
+```bash
+git clone https://github.com/Denfie/episeen.git
+cd episeen
+python3 -m venv .venv
+source .venv/bin/activate               # Linux / macOS
+# .\.venv\Scripts\activate              # Windows
+pip install -e '.[dev]'
+streamseeker install-extension --link   # Extension direkt aus dem Repo
+streamseeker daemon start
+```
+
 - **Tests:** `make test` bzw. `pytest`. Kein Test schreibt in das echte
   `~/.streamseeker/`.
+- **Installationsprogramme testen:** `EPISEEN_SOURCE=dist/<paket>.whl sh
+  install/install.sh` installiert ein lokal gebautes Paket (`uv build
+  --wheel -o dist`); `EPISEEN_NO_SERVICE=1` lässt den Hintergrunddienst aus.
+  Zum gefahrlosen Ausprobieren eignet sich ein Container.
 - **Popup-Vorschau:** `make popup-preview` liefert das Extension-Popup unter
   `http://127.0.0.1:8899/popup/popup.html` als normale Webseite aus, mit
   Live-Daten des laufenden Daemons. So lässt sich im Browser (auch

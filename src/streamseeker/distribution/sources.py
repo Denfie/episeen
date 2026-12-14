@@ -1,8 +1,9 @@
 """Locate the source Extension / icon assets that ship with the CLI.
 
-In the MVP we ship from the git checkout: resolve paths relative to
-``src/streamseeker/``'s parent package roots. When we ever wheel-package
-the extension as ``package_data``, this is the single place to switch.
+A wheel install carries the extension inside the package as
+``streamseeker/_bundled/extension`` (see ``force-include`` in
+pyproject.toml); a git checkout or editable install uses the repo's
+``extension/`` folder.
 """
 
 from __future__ import annotations
@@ -17,21 +18,24 @@ class SourceAssetMissingError(FileNotFoundError):
 
 
 def _repo_root() -> Path:
-    """Return the git-checkout root that contains ``extension/``.
+    """Return the folder that contains ``extension/``.
 
-    Walks up from ``streamseeker.__file__`` looking for the ``extension``
-    directory. Works for editable installs (``pip install -e .``) and for
-    "running from the repo" (``python -m streamseeker``).
+    First the package's own ``_bundled`` folder (wheel install), then the
+    parents of ``streamseeker.__file__`` (editable install, running from
+    the repo).
     """
-    cur = Path(streamseeker.__file__).resolve().parent
+    package = Path(streamseeker.__file__).resolve().parent
+    if (package / "_bundled" / "extension" / "manifest.json").is_file():
+        return package / "_bundled"
+    cur = package
     for _ in range(6):
         if (cur / "extension" / "manifest.json").is_file():
             return cur
         cur = cur.parent
     raise SourceAssetMissingError(
-        "Could not find the 'extension/' folder — StreamSeeker is installed "
-        "in a way that doesn't ship the browser extension. Check out the "
-        "git repository to use `install-extension`."
+        "Could not find the 'extension/' folder: this installation does not "
+        "ship the browser extension. Reinstall with the installer from the "
+        "README."
     )
 
 

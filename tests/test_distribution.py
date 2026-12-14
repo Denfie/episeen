@@ -54,13 +54,17 @@ def test_source_extension_dir_finds_repo_checkout() -> None:
 
 def test_install_extension_copies_and_prints_steps() -> None:
     with patch(
-        "streamseeker.console.commands.install_extension._open_extensions_page"
+        "streamseeker.console.commands.install_extension._open_folder"
     ) as mock_open:
         exit_code, output = _run(InstallExtensionCommand, "--no-open")
     assert exit_code == 0
     target = paths.extension_dir()
     assert (target / "manifest.json").is_file()
-    assert "Next steps" in output
+    # German steps for every Chromium browser, naming the folder to pick.
+    assert "Nächste Schritte" in output
+    for address in ("chrome://extensions", "brave://extensions", "edge://extensions"):
+        assert address in output
+    assert str(target) in output
     mock_open.assert_not_called()
 
 
@@ -81,13 +85,27 @@ def test_install_extension_update_overwrites() -> None:
     assert (paths.extension_dir() / "manifest.json").is_file()
 
 
-def test_install_extension_opens_browser_by_default() -> None:
+def test_install_extension_opens_the_extension_folder_by_default() -> None:
     with patch(
-        "streamseeker.console.commands.install_extension._open_extensions_page"
+        "streamseeker.console.commands.install_extension._open_folder"
     ) as mock_open:
         exit_code, _ = _run(InstallExtensionCommand, "")
     assert exit_code == 0
-    mock_open.assert_called_once()
+    mock_open.assert_called_once_with(paths.extension_dir())
+
+
+@pytest.mark.parametrize(("platform", "opener"), [
+    ("darwin", "open"), ("win32", "explorer"), ("linux", "xdg-open"),
+])
+def test_open_folder_uses_the_platform_file_manager(
+    platform: str, opener: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from streamseeker.console.commands import install_extension
+
+    monkeypatch.setattr(sys, "platform", platform)
+    with patch.object(install_extension.subprocess, "run") as run:
+        install_extension._open_folder(tmp_path)
+    run.assert_called_once_with([opener, str(tmp_path)], check=False)
 
 
 # --- uninstall-extension -------------------------------------------
@@ -231,3 +249,28 @@ def test_windows_task_scheduler_render_contains_foreground_flag(
     command = adapter.render()
     assert "streamseeker" in command
     assert "--foreground" in command
+
+
+def test_installed_package_finds_the_bundled_extension(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A wheel install has no git checkout: the extension ships inside the
+    package as ``streamseeker/_bundled/extension``."""
+    import streamseeker
+
+    package = tmp_path / "site-packages" / "streamseeker"
+    bundled = package / "_bundled" / "extension"
+    bundled.mkdir(parents=True)
+    (bundled / "manifest.json").write_text("{}")
+    (package / "__init__.py").write_text("")
+    monkeypatch.setattr(streamseeker, "__file__", str(package / "__init__.py"))
+
+    assert source_extension_dir() == bundled.resolve()
+
+
+def test_wheel_config_bundles_the_extension() -> None:
+    """pyproject maps the repo's extension/ into the package for wheels."""
+    import tomllib
+
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    config = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    force_include = config["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
+    assert force_include["extension"] == "streamseeker/_bundled/extension"

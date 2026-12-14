@@ -1,6 +1,6 @@
 [project]
 name = "streamseeker"
-version = "0.6.2"
+version = "0.6.3"
 description = "Track your favourite series, animes and movies across streaming sites and maintain a personal collection."
 readme = "README.md"
 license = { text = "MIT" }
@@ -70,6 +70,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/streamseeker"]
+
+# Ship the browser extension inside the package so `install-extension`
+# works without a git checkout (see distribution/sources.py).
+[tool.hatch.build.targets.wheel.force-include]
+"extension" = "streamseeker/_bundled/extension"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

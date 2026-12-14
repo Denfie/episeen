@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the StreamSeeker CLI are documented in this file.
+All notable changes to the Episeen (formerly StreamSeeker) CLI are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -9,6 +9,27 @@ See [docu-intern/versioning.md](docu-intern/versioning.md) for the release proce
 The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
+
+## [0.6.3] - 2026-12-14
+
+### Added
+
+- Installation mit einer Zeile für Windows (PowerShell), macOS und Linux
+  (`install/install.ps1`, `install/install.sh`): bringt Python über uv mit,
+  startet den Hintergrunddienst samt Autostart und legt die
+  Browser-Erweiterung bereit. Dieselbe Zeile aktualisiert später.
+
+### Fixed
+
+- Eine Installation direkt von GitHub enthält jetzt die Browser-Erweiterung;
+  bisher fand `install-extension` sie nur in einem Git-Checkout.
+
+### Changed
+
+- `install-extension` öffnet den Ordner der Erweiterung statt Google Chrome
+  (passt für jeden Browser) und erklärt die Schritte auf Deutsch.
+- README: Installationsanleitung für Einsteiger mit Schritten pro
+  Betriebssystem, Aktualisieren, Deinstallieren und Hilfe bei Problemen.
 
 ## [0.6.2] - 2026-12-14
 

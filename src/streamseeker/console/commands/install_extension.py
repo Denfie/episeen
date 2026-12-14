@@ -18,8 +18,8 @@ from streamseeker.distribution import (
 class InstallExtensionCommand(Command):
     name = "install-extension"
     description = (
-        "Copy the browser extension to ~/.streamseeker/extension/ and open "
-        "chrome://extensions/ so you can load it unpacked."
+        "Copy the browser extension to ~/.streamseeker/extension/ and show "
+        "the folder, so it can be loaded unpacked in the browser."
     )
 
     options = [
@@ -30,7 +30,7 @@ class InstallExtensionCommand(Command):
             "Symlink the install dir to the source repo (developer mode — file edits go live).",
             flag=True,
         ),
-        option("no-open", None, "Don't open the browser automatically.", flag=True),
+        option("no-open", None, "Don't open the extension folder automatically.", flag=True),
     ]
 
     def handle(self) -> int:
@@ -57,7 +57,7 @@ class InstallExtensionCommand(Command):
                 "in chrome://extensions/ after each change.</comment>"
             )
             if not self.option("no-open"):
-                _open_extensions_page(self)
+                _open_folder(target)
             self._print_install_instructions(target)
             return 0
 
@@ -78,52 +78,38 @@ class InstallExtensionCommand(Command):
             target.unlink()
 
         result = sync_extension(force=True)
-        if result.action == "updated":
-            self.line(
-                f"<info>Extension updated:</info> "
-                f"{result.installed_version} → {result.bundled_version}"
-            )
-        elif result.action == "installed":
-            self.line(
-                f"<info>Extension installed</info> (version {result.bundled_version})"
-            )
-        else:
-            self.line(f"<info>Extension copied to:</info> {target}")
+        version = f" (Version {result.bundled_version})" if result.bundled_version else ""
+        self.line(f"<info>Browser-Erweiterung bereit{version}:</info> {target}")
 
         if not self.option("no-open"):
-            _open_extensions_page(self)
+            _open_folder(target)
 
         self._print_install_instructions(target)
         if update:
             self.line(
-                "\n<comment>Tip:</comment> reload the extension in chrome://extensions/ "
-                "so Chrome picks up the new files (the extension also reloads "
-                "itself when its background worker notices the disk version "
-                "changed)."
+                "<comment>Schon eingerichtet?</comment> Dann ist nichts weiter zu tun: "
+                "Die Erweiterung lädt sich nach einem Update innerhalb weniger "
+                "Minuten von selbst neu."
             )
         return 0
 
     def _print_install_instructions(self, target: Path) -> None:
-        self.line("\n<info>Next steps:</info>")
-        self.line("  1. In Chrome, toggle <comment>Developer Mode</comment> (top right).")
-        self.line("  2. Click <comment>Load Unpacked</comment>.")
-        self.line(f"  3. Select the folder: <comment>{target}</comment>")
-        self.line("  4. Visit an aniworld.to / s.to page to see the badges.\n")
-        self.line("Make sure the daemon is running:")
-        self.line("  <comment>streamseeker daemon start</comment>")
+        self.line("\n<info>Nächste Schritte im Browser:</info>")
+        self.line("  1. Die Erweiterungsseite öffnen: in die Adresszeile")
+        self.line("     <comment>chrome://extensions</comment> (Chrome), "
+                  "<comment>brave://extensions</comment> (Brave) oder "
+                  "<comment>edge://extensions</comment> (Edge) eingeben.")
+        self.line("  2. Oben rechts den <comment>Entwicklermodus</comment> einschalten.")
+        self.line("  3. <comment>Entpackte Erweiterung laden</comment> klicken und diesen Ordner wählen:")
+        self.line(f"     <comment>{target}</comment>")
+        self.line("  4. Eine Serie auf aniworld.to oder s.to öffnen.\n")
 
 
-def _open_extensions_page(cmd: Command) -> None:
-    """Best-effort open of chrome://extensions/ using the platform's URL handler."""
-    url = "chrome://extensions/"
+def _open_folder(folder: Path) -> None:
+    """Show the extension folder in the platform's file manager, so it is
+    easy to pick in the browser's "load unpacked" dialog."""
+    opener = {"darwin": "open", "win32": "explorer"}.get(sys.platform, "xdg-open")
     try:
-        if sys.platform == "darwin":
-            subprocess.run(["open", "-a", "Google Chrome", url], check=False)
-        elif sys.platform.startswith("linux"):
-            subprocess.run(["xdg-open", url], check=False)
-        elif sys.platform == "win32":
-            subprocess.run(["cmd", "/c", "start", url], check=False, shell=False)
-        else:
-            cmd.line(f"<comment>Open manually: {url}</comment>")
-    except Exception:
-        cmd.line(f"<comment>Couldn't open the browser automatically. Visit: {url}</comment>")
+        subprocess.run([opener, str(folder)], check=False)
+    except OSError:
+        pass  # no file manager available (e.g. a server); the path is printed anyway
