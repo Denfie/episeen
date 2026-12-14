@@ -10,6 +10,24 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-14
+
+### Fixed
+
+- Werden Serienseiten schnell hintereinander geöffnet, laufen die Prüfungen
+  auf neue Folgen jetzt nacheinander; derselbe Hinweis kann nicht mehr doppelt
+  gespeichert werden.
+
+### Added
+
+- `make popup-preview` zeigt das Extension-Popup mit Live-Daten als normale
+  Webseite, für Tests und Screenshots.
+
+### Changed
+
+- README überarbeitet: aktuelle Screenshots, Fokus auf die eigene Sammlung,
+  ausführlicherer rechtlicher Hinweis.
+
 ## [0.6.1] - 2026-12-14
 
 ### Security

@@ -362,3 +362,31 @@ def test_library_check_endpoint_refreshes_stale_entry_only(client: TestClient, m
 
     missing = client.post("/library/check", params={"stream": "aniworldto", "slug": "nope"}).json()
     assert missing["checked"] is False
+
+
+def test_library_check_endpoint_runs_concurrent_calls_once(client: TestClient, monkeypatch) -> None:
+    import threading
+    import time
+    from datetime import datetime, timezone
+    from streamseeker.api.core.library import updates as updates_mod
+
+    store = LibraryStore()
+    store.add(KIND_LIBRARY, {"stream": "aniworldto", "slug": "busy"})
+    calls = []
+
+    def slow_check(handler, st, kind, key):
+        calls.append(key)
+        time.sleep(0.2)
+        entry = dict(st.get(kind, key) or {})
+        entry["last_checked"] = datetime.now(timezone.utc).isoformat()
+        st.add(kind, entry)
+        return CheckResult(key=key, kind=kind)
+
+    monkeypatch.setattr(updates_mod, "check_entry", slow_check)
+    params = {"stream": "aniworldto", "slug": "busy"}
+    threads = [threading.Thread(target=lambda: client.post("/library/check", params=params)) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert calls == ["aniworldto::busy"]

@@ -392,6 +392,9 @@ def normalize_base_url(value) -> Optional[str]:
     return text if _BASE_URL_RE.match(text) else None
 
 
+_LIBRARY_CHECK_LOCK = threading.Lock()
+
+
 def create_app() -> FastAPI:
     # Startup/shutdown steps run in registration order through one lifespan
     # handler (FastAPI deprecated its per-event decorators).
@@ -1007,18 +1010,21 @@ def create_app() -> FastAPI:
 
         key = _format_key(stream, slug)
         store = LibraryStore()
-        entry = store.get(KIND_LIBRARY, key)
-        if not entry:
-            return {"checked": False, "reason": "not in library"}
-        last = entry.get("last_checked")
-        if last:
-            try:
-                age = datetime.now(timezone.utc) - datetime.fromisoformat(last)
-                if age.total_seconds() < max_age_hours * 3600:
-                    return {"checked": False, "reason": "fresh"}
-            except ValueError:
-                pass
-        result = check_entry(StreamseekerHandler(), store, KIND_LIBRARY, key)
+        # One check at a time: two quick page loads must not both diff
+        # against the same old signature and store the same update twice.
+        with _LIBRARY_CHECK_LOCK:
+            entry = store.get(KIND_LIBRARY, key)
+            if not entry:
+                return {"checked": False, "reason": "not in library"}
+            last = entry.get("last_checked")
+            if last:
+                try:
+                    age = datetime.now(timezone.utc) - datetime.fromisoformat(last)
+                    if age.total_seconds() < max_age_hours * 3600:
+                        return {"checked": False, "reason": "fresh"}
+                except ValueError:
+                    pass
+            result = check_entry(StreamseekerHandler(), store, KIND_LIBRARY, key)
         _invalidate_library_state_cache(stream, slug)
         return {"checked": True, "changed": result.changed, "error": result.error}
 

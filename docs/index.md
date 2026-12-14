@@ -1,5 +1,3 @@
-![Streamseeker usage](https://raw.githubusercontent.com/Denfie/streamseeker/master/assets/usage-v-0-1-2.gif)
-
 ### venv cheat sheet
 
 StreamSeeker setzt Standard-`pip` + `venv` voraus, kein Poetry mehr.

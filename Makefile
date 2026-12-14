@@ -1,4 +1,4 @@
-.PHONY: run help about download retry version install install-dev test clean icons install-extension install-desktop-icon uninstall daemon-start daemon-stop
+.PHONY: run help about download retry version install install-dev test clean icons install-extension install-desktop-icon uninstall daemon-start daemon-stop popup-preview
 
 # Use the Python from the active virtualenv (if any) otherwise system python3.
 PY ?= python3
@@ -37,6 +37,10 @@ clean:
 ## Distribution (Paket H)
 icons:
 	$(PY) scripts/render_icons.py
+
+# Extension popup as a plain page (live daemon data) for checks/screenshots
+popup-preview:
+	$(PY) scripts/popup_preview.py
 
 install-extension:
 	$(CLI) install-extension

@@ -1,91 +1,128 @@
 # StreamSeeker
 
-Dein persönlicher Tracker für Serien, Animes und Filme auf **aniworld.to**
-und **s.to**. Markiere Favoriten, baue eine eigene Sammlung auf, sieh auf
-einen Blick wo es neue Staffeln oder Episoden gibt, und spring mit einem
-Klick direkt auf die Serien-Seite.
+Ihr wollt bei euren Animes und Serien auf dem aktuellen Stand bleiben? Dann
+nutzt StreamSeeker zusammen mit **aniworld.to** und **s.to**, um über neue
+Episoden eurer Lieblingsserien informiert zu werden. Sobald eine neue Episode
+erscheint, zeigt euch das eure Browser-Extension an, und ihr könnt die Folge
+bei eurem jeweiligen Streaming-Dienst anschauen.
+
+Damit ihr den Überblick behaltet, welche Folgen ihr schon gesehen habt, könnt
+ihr eine Folge nach dem Anschauen zu eurer Sammlung hinzufügen. So seht ihr
+immer, welche Folgen und Staffeln ihr schon geschaut habt. Außerdem werdet
+ihr informiert, sobald eine neue Staffel erscheint, was man sonst leicht
+verpasst.
+
+<p align="center">
+  <img src="assets/extension-episode-sidebar.png" alt="Karte „Lokale Sammlung“ in der Seitenleiste einer Episode" width="300"/>
+</p>
 
 ## Inhalt
 
-- [StreamSeeker](#streamseeker)
-    - [Inhalt](#inhalt)
-    - [Features](#features)
-    - [Installation](#installation)
-        - [Voraussetzungen](#voraussetzungen)
-        - [StreamSeeker benutzen](#streamseeker-benutzen)
-            - [Variante A — pipx (empfohlen)](#variante-a--pipx-empfohlen)
-            - [Variante B — Editable pip install (für Entwickler)](#variante-b--editable-pip-install-für-entwickler)
-        - [Datenablage](#datenablage)
-        - [Daemon starten](#daemon-starten)
-        - [Chrome-Extension installieren](#chrome-extension-installieren)
-            - [So sieht das in der Praxis aus](#so-sieht-das-in-der-praxis-aus)
-        - [Optional: TMDb-API-Key für Metadaten](#optional-tmdb-api-key-für-metadaten)
-    - [CLI-Befehle (Auszug)](#cli-befehle-auszug)
-    - [Unterstützte Plattformen](#unterstützte-plattformen)
-    - [Rechtlicher Hinweis](#rechtlicher-hinweis)
-    - [Lizenz](#lizenz)
+- [Überblick](#überblick)
+- [Features](#features)
+- [So sieht das aus](#so-sieht-das-aus)
+- [Installation](#installation)
+    - [Voraussetzungen](#voraussetzungen)
+    - [Variante A: pipx (empfohlen)](#variante-a-pipx-empfohlen)
+    - [Variante B: Editable pip install (für Entwickler)](#variante-b-editable-pip-install-für-entwickler)
+    - [Datenablage](#datenablage)
+    - [Daemon starten](#daemon-starten)
+    - [Browser-Extension installieren](#browser-extension-installieren)
+    - [Seitenadressen](#seitenadressen)
+    - [Optional: TMDb-API-Key für Metadaten](#optional-tmdb-api-key-für-metadaten)
+- [Entwicklung](#entwicklung)
+- [Unterstützte Plattformen](#unterstützte-plattformen)
+- [Rechtlicher Hinweis](#rechtlicher-hinweis)
+- [Lizenz](#lizenz)
 
-StreamSeeker besteht aus drei Teilen, die dieselbe Funktionalität anbieten —
-**du wählst nur, ob du sie über das Terminal oder den Browser bedienen willst**:
+## Überblick
 
-1. **CLI** (Python) — Kernstück, läuft lokal auf macOS, Linux und Windows.
-2. **Daemon** — Hintergrunddienst mit lokaler HTTP-API
-   (`http://127.0.0.1:8765`), die als gemeinsame Schnittstelle für CLI
-   und Extension fungiert.
-3. **Chrome-Extension** — bietet **denselben Funktionsumfang wie die CLI**
-   direkt im Browser: Sammlung pflegen, Favoriten setzen, Updates
-   erkennen, Episoden gezielt zur Bearbeitung markieren, Metadaten
-   verwalten, lokalen Sammlungsordner öffnen.
+StreamSeeker besteht aus der **Browser-Extension** (Chrome, Brave, Edge und
+andere Chromium-Browser) und einem kleinen **Hintergrunddienst**, der lokal
+auf deinem Rechner läuft (macOS, Linux, Windows). Die Extension blendet deinen
+Sammlungsstand direkt auf den Serienseiten ein und bietet im Popup Sammlung,
+Neuigkeiten und Einstellungen. Alle Daten liegen bei dir unter
+`~/.streamseeker/`.
 
-Beide Oberflächen greifen auf denselben Datenbestand unter
-`~/.streamseeker/` zu — alles, was du im Terminal anlegst, ist sofort
-auch in der Extension sichtbar und umgekehrt.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/denfie/streamseeker/master/assets/usage-v-0-1-5.gif" alt="Streamseeker usage" width="800"/>
-</p>
+Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
+(`streamseeker --help`).
 
 ## Features
 
-- **Favoriten-Liste** — Serien, Animes oder Filme markieren und jederzeit
-  wiederfinden.
-- **Eigene Sammlung** — automatisch gepflegt, sortierbar nach Plattform,
-  filterbar auf Favoriten.
-- **Neu-Erkennung** — ein Background-Check meldet, sobald eine neue Staffel
-  oder Episode auf der Quell-Seite erschienen ist. Die Extension zeigt das
-  mit einem ⭐-Indikator am Karten-Titel und einem eigenen "Neu"-Tab.
-- **Metadaten** — deutsche Overviews, Cover, Backdrop, Rating, Genres und
-  FSK-Badges (wenn ein TMDb-Key konfiguriert ist). Provider-Kette pro
-  Plattform konfigurierbar: AniList / Jikan / TMDb / TVmaze.
-- **Quick-Jump** — Klick auf einen Sammlungs-Eintrag öffnet direkt die
-  Seite bei aniworld.to / s.to.
-- **Status-Indikatoren direkt auf der Quell-Seite** — Staffel-Badges,
-  Episoden-Icons und Favoriten-Stern werden per Content-Script in die
-  Original-Seite eingeblendet.
+- **Eigene Sammlung:** pro Serie, Staffel und Folge sichtbar, was du schon
+  hast; sortierbar, durchsuchbar, filterbar nach Plattform, Favoriten und FSK.
+- **Favoriten:** Serien markieren und jederzeit wiederfinden.
+- **Neu-Erkennung:** eine regelmäßige Prüfung meldet neue Staffeln und
+  Episoden im Tab „Neu“; ein roter Zähler am Extension-Icon zeigt, dass es
+  etwas Neues gibt, und verschwindet, sobald alles gelesen ist. Laufende Serien wachsen mit: Öffnest du eine Serie,
+  wird ihre Folgenzahl aufgefrischt.
+- **Nahtlos in die Seiten eingebunden:** StreamSeeker übernimmt Schrift,
+  Farben und Bedienelemente der jeweiligen Seite:
+  - Karte „Lokale Sammlung“ mit dem Stand der geöffneten Folge und dem
+    Fortschritt der Serie
+  - Kacheln bzw. Buttons für Favorit und Sammlung neben den Aktionen der Seite
+  - Spalte „Sammlung“ in jeder Episodentabelle
+  - dezente Markierung in den Staffel- und Episoden-Schaltflächen
+- **Metadaten:** deutsche Beschreibungen, Cover, Bewertung, Genres und
+  FSK-Badges. Quellen pro Plattform konfigurierbar: AniList, Jikan, TMDb,
+  TVmaze.
+- **Quick-Jump:** ein Klick auf einen Sammlungseintrag öffnet die Serie auf
+  aniworld.to bzw. s.to.
+- **Eigene Seitenadressen:** ist eine Seite unter ihrer Domain nicht
+  erreichbar, lässt sich eine andere Adresse eintragen (siehe
+  [Seitenadressen](#seitenadressen)).
+
+## So sieht das aus
+
+<table>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="assets/extension-series-card.png" alt="Karte Lokale Sammlung auf der Serienseite" width="480" /><br>
+      <sub>Serienseite: Fortschritt der Sammlung direkt unter den Aktionen der Seite</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="assets/extension-episode-table.png" alt="Spalte Sammlung in der Episodentabelle" width="780" /><br>
+      <sub>Episodentabelle mit der Spalte „Sammlung“</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/extension-popup-library.png" alt="Popup mit der Sammlung" width="300" /><br>
+      <sub>Popup: Sammlung mit Fortschritt, FSK und Favoriten</sub>
+    </td>
+    <td align="center">
+      <img src="assets/extension-popup-detail.png" alt="Detailansicht eines Eintrags" width="360" /><br>
+      <sub>Detailansicht mit Cover und Metadaten</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="assets/extension-popup-updates.png" alt="Tab Neu im Popup" width="420" /><br>
+      <sub>Tab „Neu“: neue Episoden deiner Serien</sub>
+    </td>
+  </tr>
+</table>
 
 ## Installation
 
 ### Voraussetzungen
 
 - **Python 3.11 oder neuer** (macOS / Linux / Windows)
-- **[FFmpeg](https://ffmpeg.org)** im `PATH`
+- **[FFmpeg](https://ffmpeg.org)** im `PATH` (für die lokale Ablage von
+  Folgen in der Sammlung)
     - macOS: `brew install ffmpeg`
     - Linux: `apt install ffmpeg` (oder Äquivalent)
     - Windows: `winget install Gyan.FFmpeg`
 
-Kein Poetry mehr nötig — das Paket ist PEP 621-konform und installiert
-sich mit Standard-`pip` bzw. `pipx`.
+Das Paket ist PEP 621-konform und installiert sich mit Standard-`pip` bzw.
+`pipx`.
 
-### StreamSeeker benutzen
+### Variante A: pipx (empfohlen)
 
-Zwei Wege: **pipx** (empfohlen, Launcher auf dem `PATH`) oder
-**editable `pip install`** für Entwickler.
-
-#### Variante A — pipx (empfohlen)
-
-[pipx](https://pypa.github.io/pipx/) installiert CLI-Tools in isolierten
-Virtualenvs und legt einen Launcher auf den `PATH`. Einmal installiert
-läuft `streamseeker` von überall.
+[pipx](https://pypa.github.io/pipx/) installiert Python-Programme in isolierten
+Umgebungen und legt einen Launcher auf den `PATH`.
 
 ```bash
 # pipx einmalig installieren
@@ -107,12 +144,10 @@ git clone https://github.com/Denfie/streamseeker.git
 pipx install ./streamseeker
 ```
 
-Nach der Installation ist `streamseeker` auf dem `PATH`. Fertig.
+Nach einem Update aktualisiert der Daemon beim nächsten Start auch die
+Browser-Extension; sie lädt sich danach selbst neu.
 
-#### Variante B — Editable pip install (für Entwickler)
-
-Wenn du am Code arbeiten oder Tests laufen lassen willst: Klonen, venv
-erstellen, editable installieren.
+### Variante B: Editable pip install (für Entwickler)
 
 ```bash
 git clone https://github.com/Denfie/streamseeker.git
@@ -121,12 +156,12 @@ python3 -m venv .venv
 source .venv/bin/activate               # Linux / macOS
 # .\.venv\Scripts\activate              # Windows
 
-pip install -e '.[dev]'                 # Runtime + Test-Deps
+pip install -e '.[dev]'                 # Runtime + Test-Abhängigkeiten
 pytest                                  # Tests
-streamseeker daemon start               # CLI läuft direkt
+streamseeker daemon start               # Hintergrunddienst starten
 ```
 
-Das Repository hat auch einen `Makefile` als Komfort-Wrapper:
+Das `Makefile` bietet Kurzformen:
 
 ```bash
 make install-dev     # pip install -e '.[dev]'
@@ -136,125 +171,98 @@ make daemon-start    # streamseeker daemon start
 
 ### Datenablage
 
-StreamSeeker legt alle Runtime-Daten unter `~/.streamseeker/` ab
-(Sammlung, Favoriten, Metadaten, Cover, Logs). Der Pfad lässt sich über
-die Umgebungsvariable `STREAMSEEKER_HOME` umbiegen.
+StreamSeeker legt alle Daten unter `~/.streamseeker/` ab: Sammlung,
+Favoriten, Metadaten, Cover, Einstellungen und Logs. Folgen, die du lokal in
+deine Sammlung aufnimmst, liegen im Sammlungsordner darunter; einen anderen
+Ordner legst du in `~/.streamseeker/config.json` über `output_folder` fest. Der Basispfad lässt sich über die
+Umgebungsvariable `STREAMSEEKER_HOME` umbiegen.
 
 ### Daemon starten
 
-Der Daemon hält die HTTP-API bereit, an die sich die Chrome-Extension
-hängt.
+Der Daemon stellt die HTTP-API bereit, mit der die Extension arbeitet.
 
 ```bash
 streamseeker daemon start
-```
-
-Der Daemon lauscht dann auf `http://127.0.0.1:8765`. Status prüfen:
-
-```bash
 streamseeker daemon status
 ```
 
-Autostart beim System-Login (macOS LaunchAgent / Linux systemd user unit):
+Er lauscht ausschließlich lokal auf `http://127.0.0.1:8765`.
+
+Autostart beim Login (macOS LaunchAgent / Linux systemd user unit):
 
 ```bash
 streamseeker daemon install-autostart
 ```
 
-### Chrome-Extension installieren
+### Browser-Extension installieren
 
 ```bash
 streamseeker install-extension
 ```
 
-Das Command kopiert die Extension nach `~/.streamseeker/extension/` und
-öffnet `chrome://extensions/`. Dort:
+Der Befehl kopiert die Extension nach `~/.streamseeker/extension/` und öffnet
+die Erweiterungsseite des Browsers. Dort:
 
-1. **Developer Mode** oben rechts aktivieren.
-2. **Load Unpacked** klicken.
-3. Ordner `~/.streamseeker/extension/` auswählen.
-4. Chrome fragt beim ersten Öffnen einer unterstützten Seite nach der
-   **Berechtigung, auf die Seite zuzugreifen** (Popup über dem Puzzle-
-   Icon bzw. direkt beim ersten Content-Script-Inject). Diesen Zugriff
-   einmalig erlauben — sonst bleibt die Seite "stumm" und es erscheinen
-   keine Badges/Icons.
+1. **Entwicklermodus** oben rechts aktivieren.
+2. **Entpackte Erweiterung laden** klicken.
+3. Den Ordner `~/.streamseeker/extension/` auswählen.
+4. Beim ersten Besuch einer unterstützten Seite den **Zugriff auf die Seite**
+   erlauben (über das Puzzle-Symbol). Ohne diese Erlaubnis bleibt die Seite
+   unverändert.
 
-Nach der ersten Installation kann es nötig sein, bereits geöffnete
-Tabs von aniworld.to / s.to einmal neu zu laden, damit
-die Content-Scripts greifen. Danach: Favoriten-Stern neben dem Serien-
-Titel, Staffel-/Episoden-Badges in der Übersicht, Klick aufs Extension-
-Icon öffnet das Popup mit Sammlung, Status und Updates.
+Bereits geöffnete Tabs von aniworld.to / s.to danach einmal neu laden.
 
-#### So sieht das in der Praxis aus
+### Seitenadressen
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="https://raw.githubusercontent.com/denfie/streamseeker/master/assets/chrome-extension-1.png" alt="Status-Indikatoren auf der Serien-Seite" width="380" /><br>
-      <sub>Status-Indikatoren direkt auf der Serien-Seite</sub>
-    </td>
-    <td align="center">
-      <img src="https://raw.githubusercontent.com/denfie/streamseeker/master/assets/chrome-extension-2.png" alt="Episoden-Badges in der Tabelle" width="380" /><br>
-      <sub>Farbige Episoden-Badges in der Folgen-Tabelle</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="https://raw.githubusercontent.com/denfie/streamseeker/master/assets/chrome-extension-3.png" alt="Popup mit Sammlung" width="380" /><br>
-      <sub>Popup-Übersicht — Sammlung, Filter, FSK-Badges</sub>
-    </td>
-    <td align="center">
-      <img src="https://raw.githubusercontent.com/denfie/streamseeker/master/assets/chrome-extension-4.png" alt="Detail-Modal" width="380" /><br>
-      <sub>Detail-Modal mit Cover, Metadaten und Aktionen</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
-      <img src="https://raw.githubusercontent.com/denfie/streamseeker/master/assets/chrome-extension-5.png" alt="Settings-Tab" width="380" /><br>
-      <sub>Settings-Tab — Daemon-Pfade, Provider, max. parallele Downloads, TMDb-Key</sub>
-    </td>
-  </tr>
-</table>
+Ist eine Seite unter ihrer Domain nicht erreichbar, aber unter einer anderen
+Adresse (zum Beispiel einer IP), trägst du diese im Popup unter
+**Einstellungen → Seitenadressen** ein. Der Browser fragt beim Speichern
+einmal nach der Berechtigung für die neue Adresse. Sammlung, Favoriten und
+Ordner bleiben dabei unverändert, die Seite behält ihren Namen.
 
 ### Optional: TMDb-API-Key für Metadaten
 
-Damit Cover, deutsche Overviews und FSK-Badges befüllt werden, trage
-deinen [TMDb-Key](https://www.themoviedb.org/settings/api) in
+Für Cover, deutsche Beschreibungen und FSK-Badges trägst du deinen
+[TMDb-Key](https://www.themoviedb.org/settings/api) in
 `~/.streamseeker/config.credentials.json` ein:
 
 ```json
 { "tmdb_api_key": "DEIN_KEY" }
 ```
 
-AniList, Jikan und TVmaze laufen ohne Key. Fehlt der TMDb-Key, fällt
-StreamSeeker lautlos auf die keyfreien Provider zurück.
+AniList, Jikan und TVmaze funktionieren ohne Key. Fehlt der TMDb-Key, nutzt
+StreamSeeker automatisch die keyfreien Quellen.
 
-## CLI-Befehle (Auszug)
+## Entwicklung
 
-```bash
-streamseeker run                      # interaktives Hauptmenü
-streamseeker library list             # Sammlung als Tabelle
-streamseeker library stats            # Zusammenfassung
-streamseeker favorite add <stream> <slug>
-streamseeker library refresh --all    # Metadaten für alle Einträge neu holen
-streamseeker daemon start|stop|status|logs
-```
-
-Volle Befehlsliste: `streamseeker --help`.
+- **Tests:** `make test` bzw. `pytest`. Kein Test schreibt in das echte
+  `~/.streamseeker/`.
+- **Popup-Vorschau:** `make popup-preview` liefert das Extension-Popup unter
+  `http://127.0.0.1:8899/popup/popup.html` als normale Webseite aus, mit
+  Live-Daten des laufenden Daemons. So lässt sich im Browser (auch
+  automatisiert) prüfen, was die Extension anzeigt, und Screenshots lassen
+  sich erstellen.
 
 ## Unterstützte Plattformen
 
 - **AniWorld** (aniworld.to)
-- **Serie Stream** (s.to)
+- **SerienStream** (s.to)
 
 ## Rechtlicher Hinweis
 
-StreamSeeker ist ein Werkzeug zur persönlichen Organisation und
-Status-Anzeige. Dieses Projekt ist ausdrücklich zu Bildungszwecken
-entstanden und zeigt, was mit Python möglich ist. Jede Nutzung für
-illegale Zwecke ist untersagt. Der Autor übernimmt keine Haftung für
-missbräuchliche Verwendung des Tools.
+StreamSeeker ist ein privates Open-Source-Projekt zur persönlichen
+Organisation: Es zeigt dir, welche Folgen du schon kennst und welche dir noch
+fehlen. Es steht in keiner Verbindung zu den unterstützten Seiten.
+
+Du bist selbst dafür verantwortlich, StreamSeeker im Einklang mit dem
+geltenden Recht und den Nutzungsbedingungen der jeweiligen Seiten zu
+verwenden. Lege insbesondere nur Inhalte lokal ab, zu deren Speicherung du
+berechtigt bist. Das Urheberrecht unterscheidet sich je nach Land, und das
+Speichern von Inhalten aus offensichtlich rechtswidrigen Quellen ist zum
+Beispiel in Deutschland nicht erlaubt. Dieses Projekt ruft ausdrücklich nicht
+zu Urheberrechtsverletzungen auf. Der Autor übernimmt keine Haftung für eine
+rechtswidrige Nutzung.
 
 ## Lizenz
 
-MIT — siehe [LICENSE](LICENSE).
+MIT, siehe [LICENSE](LICENSE).
