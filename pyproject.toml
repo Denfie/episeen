@@ -1,6 +1,6 @@
 [project]
 name = "streamseeker"
-version = "0.6.0"
+version = "0.6.1"
 description = "Track your favourite series, animes and movies across streaming sites and maintain a personal collection."
 readme = "README.md"
 license = { text = "MIT" }
@@ -18,19 +18,20 @@ classifiers = [
 ]
 dependencies = [
     "beautifulsoup4>=4.12.2,<5",
-    "invoke>=2.2.0,<3",
     # 2.33.0 fixes temp file reuse; 2.32.4 fixes .netrc leak (GHSA-9hjg-9r4m-mvj7, GHSA-9wx4-h78v-vm56)
     "requests>=2.33.0,<3",
     "selenium>=4.15.2,<5",
-    "tqdm==4.66.3",
+    # 4.66.3 fixed CLI argument injection (CVE-2024-34062)
+    "tqdm>=4.70.1,<5",
     "tomli>=2.0.2,<3",
     "cleo>=2.1.0,<3",
     "numpy>=2.1.2,<3",
     "packaging>=24.1",
     "fastapi>=0.115.0,<1",
     "uvicorn[standard]>=0.32.0,<1",
-    # 12.1.1 fixes PSD OOB-write, 12.2.0 fixes FITS GZIP bomb
-    "Pillow>=12.2.0,<13",
+    # 13.0.0 fixes the 2026 batch of decoder/encoder advisories (TIFF, PDF,
+    # GIF, JPEG, FreeType, bundled libopenjp2); older lines are unpatched
+    "Pillow>=13.0.0,<14",
     # Pull CVE-free transitive deps explicitly so dependabot stops flagging
     # them. urllib3 2.6.3 patches redirect decompression bomb (CVE-2025-50182);
     # h11 0.16.0 fixes malformed Chunked-Encoding parsing (CVE-2025-43859).
@@ -48,7 +49,8 @@ dependencies = [
 dev = [
     # 9.0.3 fixes tmpdir race (CVE-2024-...; dependabot alert)
     "pytest>=9.0.3,<10",
-    "httpx>=0.27.0,<1",
+    # starlette.testclient (FastAPI TestClient) uses httpx2 since Starlette 1.x
+    "httpx2>=2.18.1,<3",
     "responses>=0.25.0,<1",
 ]
 

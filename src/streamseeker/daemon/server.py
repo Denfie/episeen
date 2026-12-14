@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import re
 import threading
@@ -392,10 +393,32 @@ def normalize_base_url(value) -> Optional[str]:
 
 
 def create_app() -> FastAPI:
+    # Startup/shutdown steps run in registration order through one lifespan
+    # handler (FastAPI deprecated its per-event decorators).
+    startup_hooks: list = []
+    shutdown_hooks: list = []
+
+    def on_startup(fn):
+        startup_hooks.append(fn)
+        return fn
+
+    def on_shutdown(fn):
+        shutdown_hooks.append(fn)
+        return fn
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        for hook in startup_hooks:
+            hook()
+        yield
+        for hook in shutdown_hooks:
+            hook()
+
     app = FastAPI(
         title="StreamSeeker Daemon",
         version=get_version(),
         docs_url="/docs",
+        lifespan=lifespan,
     )
 
     # CORS — open for localhost, browser-extension origins AND the stream
@@ -418,13 +441,13 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    @app.on_event("startup")
+    @on_startup
     def _activate_language_on_startup() -> None:
         from streamseeker.i18n import init_from_config
         active = init_from_config()
         logger.info(f"language activated: {active}")
 
-    @app.on_event("startup")
+    @on_startup
     def _sync_browser_extension_on_startup() -> None:
         # Keep ~/.streamseeker/extension/ in step with the bundled source so
         # CLI upgrades pull the new extension without manual install steps.
@@ -447,7 +470,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001 — startup must not fail because of this
             logger.warning(f"extension auto-sync failed: {exc}")
 
-    @app.on_event("startup")
+    @on_startup
     def _verify_library_index_on_startup() -> None:
         """Runs before anything else touches the library.
 
@@ -468,7 +491,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"library index verification failed: {exc}")
 
-    @app.on_event("startup")
+    @on_startup
     def _migrate_favorites_on_startup() -> None:
         try:
             moved = LibraryStore().migrate_favorites_into_library()
@@ -477,7 +500,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"favorites migration failed: {exc}")
 
-    @app.on_event("startup")
+    @on_startup
     def _recover_refresh_state() -> None:
         # Reconcile on-disk refresh-all snapshot — see _recover_refresh_state_on_startup.
         try:
@@ -485,7 +508,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001 — startup must not fail
             logger.warning(f"refresh-all state recovery failed: {exc}")
 
-    @app.on_event("startup")
+    @on_startup
     def _start_queue_processor() -> None:
         from streamseeker.api.core.downloader.processor import QueueProcessor
         from streamseeker.api.handler import StreamseekerHandler
@@ -498,7 +521,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001 — startup best-effort
             logger.warning(f"queue processor failed to start: {exc}")
 
-    @app.on_event("shutdown")
+    @on_shutdown
     def _stop_queue_processor() -> None:
         from streamseeker.api.core.downloader.processor import QueueProcessor
         try:
@@ -506,7 +529,7 @@ def create_app() -> FastAPI:
         except Exception:  # noqa: BLE001
             pass
 
-    @app.on_event("startup")
+    @on_startup
     def _start_update_checker() -> None:
         from streamseeker.api.core.library.updates import UpdateChecker
         from streamseeker.api.handler import StreamseekerHandler
@@ -517,7 +540,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"update checker failed to start: {exc}")
 
-    @app.on_event("shutdown")
+    @on_shutdown
     def _stop_update_checker() -> None:
         checker = getattr(app.state, "update_checker", None)
         if checker:
@@ -526,7 +549,7 @@ def create_app() -> FastAPI:
             except Exception:  # noqa: BLE001
                 pass
 
-    @app.on_event("startup")
+    @on_startup
     def _start_watchdog() -> None:
         from streamseeker.daemon.watchdog import Watchdog
         from streamseeker.daemon.lifecycle import DAEMON_HOST, DAEMON_PORT
@@ -536,7 +559,7 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"watchdog failed to start: {exc}")
 
-    @app.on_event("shutdown")
+    @on_shutdown
     def _stop_watchdog() -> None:
         wd = getattr(app.state, "watchdog", None)
         if wd:

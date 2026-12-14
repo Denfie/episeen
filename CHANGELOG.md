@@ -10,6 +10,23 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-14
+
+### Security
+
+- Pillow auf Version 13 angehoben. Damit sind alle aktuell bekannten
+  Sicherheitslücken der Bildverarbeitung (Cover) geschlossen; ein Audit aller
+  direkten und indirekten Abhängigkeiten meldet keine bekannten Lücken mehr.
+
+### Changed
+
+- Abhängigkeiten auf den aktuellen Stand gebracht; die nie genutzte
+  Abhängigkeit `invoke` entfernt, `tqdm` nicht mehr auf eine feste Version
+  gepinnt.
+- Der Daemon nutzt für Start und Stopp den Lifespan-Mechanismus von FastAPI
+  statt der veralteten Event-Hooks (gleiche Schritte, gleiche Reihenfolge).
+- Tests nutzen `httpx2`, wie es Starlette ab 1.x verlangt.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
