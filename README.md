@@ -1,7 +1,11 @@
-# StreamSeeker
+<p align="center">
+  <img src="extension/icons/streamseeker-master.svg" alt="Episeen-Logo: Fernseher mit Haken" width="96"/>
+</p>
+
+# Episeen
 
 Ihr wollt bei euren Animes und Serien auf dem aktuellen Stand bleiben? Dann
-nutzt StreamSeeker zusammen mit **aniworld.to** und **s.to**, um über neue
+nutzt Episeen zusammen mit **aniworld.to** und **s.to**, um über neue
 Episoden eurer Lieblingsserien informiert zu werden. Sobald eine neue Episode
 erscheint, zeigt euch das eure Browser-Extension an, und ihr könnt die Folge
 bei eurem jeweiligen Streaming-Dienst anschauen.
@@ -13,7 +17,7 @@ ihr informiert, sobald eine neue Staffel erscheint, was man sonst leicht
 verpasst.
 
 <p align="center">
-  <img src="assets/extension-episode-sidebar.png" alt="Karte „Lokale Sammlung“ in der Seitenleiste einer Episode" width="300"/>
+  <img src="assets/extension-episode-sidebar.png" alt="Episeen-Karte in der Seitenleiste einer Episode" width="300"/>
 </p>
 
 ## Inhalt
@@ -37,12 +41,16 @@ verpasst.
 
 ## Überblick
 
-StreamSeeker besteht aus der **Browser-Extension** (Chrome, Brave, Edge und
+Episeen besteht aus der **Browser-Extension** (Chrome, Brave, Edge und
 andere Chromium-Browser) und einem kleinen **Hintergrunddienst**, der lokal
 auf deinem Rechner läuft (macOS, Linux, Windows). Die Extension blendet deinen
 Sammlungsstand direkt auf den Serienseiten ein und bietet im Popup Sammlung,
 Neuigkeiten und Einstellungen. Alle Daten liegen bei dir unter
 `~/.streamseeker/`.
+
+Das Projekt hieß früher StreamSeeker. Der Befehl `streamseeker` und der
+Datenordner `~/.streamseeker/` behalten ihren Namen, damit bestehende
+Installationen ohne Umzug weiterlaufen.
 
 Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
 (`streamseeker --help`).
@@ -54,14 +62,19 @@ Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
 - **Favoriten:** Serien markieren und jederzeit wiederfinden.
 - **Neu-Erkennung:** eine regelmäßige Prüfung meldet neue Staffeln und
   Episoden im Tab „Neu“; ein roter Zähler am Extension-Icon zeigt, dass es
-  etwas Neues gibt, und verschwindet, sobald alles gelesen ist. Laufende Serien wachsen mit: Öffnest du eine Serie,
-  wird ihre Folgenzahl aufgefrischt.
-- **Nahtlos in die Seiten eingebunden:** StreamSeeker übernimmt Schrift,
+  etwas Neues gibt, und verschwindet, sobald alles gelesen ist. Laufende
+  Serien wachsen mit: Öffnest du eine Serie, wird ihre Folgenzahl
+  aufgefrischt.
+- **Nahtlos in die Seiten eingebunden:** Episeen übernimmt Schrift,
   Farben und Bedienelemente der jeweiligen Seite:
-  - Karte „Lokale Sammlung“ mit dem Stand der geöffneten Folge und dem
+  - Karte „Episeen“ mit dem Stand der geöffneten Folge und dem
     Fortschritt der Serie
   - Kacheln bzw. Buttons für Favorit und Sammlung neben den Aktionen der Seite
-  - Spalte „Sammlung“ in jeder Episodentabelle
+  - Spalte „Episeen“ in jeder Episodentabelle
+  - ein Symbol pro Folge zeigt den Stand: Fernseher mit Plus (noch nicht in
+    der Sammlung), mit drei Punkten (wartet), mit Ladebalken (wird
+    gesichert), grün mit Haken (gesammelt), rot mit Ausrufezeichen
+    (Problem); Favoriten sind ein Fernseher mit Stern
   - dezente Markierung in den Staffel- und Episoden-Schaltflächen
 - **Metadaten:** deutsche Beschreibungen, Cover, Bewertung, Genres und
   FSK-Badges. Quellen pro Plattform konfigurierbar: AniList, Jikan, TMDb,
@@ -77,14 +90,14 @@ Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
 <table>
   <tr>
     <td align="center" colspan="2">
-      <img src="assets/extension-series-card.png" alt="Karte Lokale Sammlung auf der Serienseite" width="480" /><br>
+      <img src="assets/extension-series-card.png" alt="Episeen-Karte auf der Serienseite" width="480" /><br>
       <sub>Serienseite: Fortschritt der Sammlung direkt unter den Aktionen der Seite</sub>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <img src="assets/extension-episode-table.png" alt="Spalte Sammlung in der Episodentabelle" width="780" /><br>
-      <sub>Episodentabelle mit der Spalte „Sammlung“</sub>
+      <img src="assets/extension-episode-table.png" alt="Spalte Episeen in der Episodentabelle" width="780" /><br>
+      <sub>Episodentabelle mit der Spalte „Episeen“: grün = gesammelt, Plus = noch offen</sub>
     </td>
   </tr>
   <tr>
@@ -130,7 +143,7 @@ brew install pipx           # macOS
 # oder: python3 -m pip install --user pipx && pipx ensurepath
 # oder: apt install pipx    # Ubuntu 23.04+
 
-# StreamSeeker aus dem Git-Repo installieren (ohne Checkout)
+# Episeen aus dem Git-Repo installieren (ohne Checkout)
 pipx install git+https://github.com/Denfie/streamseeker.git
 
 # Update auf die neueste Version
@@ -171,7 +184,7 @@ make daemon-start    # streamseeker daemon start
 
 ### Datenablage
 
-StreamSeeker legt alle Daten unter `~/.streamseeker/` ab: Sammlung,
+Episeen legt alle Daten unter `~/.streamseeker/` ab: Sammlung,
 Favoriten, Metadaten, Cover, Einstellungen und Logs. Folgen, die du lokal in
 deine Sammlung aufnimmst, liegen im Sammlungsordner darunter; einen anderen
 Ordner legst du in `~/.streamseeker/config.json` über `output_folder` fest. Der Basispfad lässt sich über die
@@ -231,7 +244,7 @@ Für Cover, deutsche Beschreibungen und FSK-Badges trägst du deinen
 ```
 
 AniList, Jikan und TVmaze funktionieren ohne Key. Fehlt der TMDb-Key, nutzt
-StreamSeeker automatisch die keyfreien Quellen.
+Episeen automatisch die keyfreien Quellen.
 
 ## Entwicklung
 
@@ -250,11 +263,11 @@ StreamSeeker automatisch die keyfreien Quellen.
 
 ## Rechtlicher Hinweis
 
-StreamSeeker ist ein privates Open-Source-Projekt zur persönlichen
+Episeen ist ein privates Open-Source-Projekt zur persönlichen
 Organisation: Es zeigt dir, welche Folgen du schon kennst und welche dir noch
 fehlen. Es steht in keiner Verbindung zu den unterstützten Seiten.
 
-Du bist selbst dafür verantwortlich, StreamSeeker im Einklang mit dem
+Du bist selbst dafür verantwortlich, Episeen im Einklang mit dem
 geltenden Recht und den Nutzungsbedingungen der jeweiligen Seiten zu
 verwenden. Lege insbesondere nur Inhalte lokal ab, zu deren Speicherung du
 berechtigt bist. Das Urheberrecht unterscheidet sich je nach Land, und das
