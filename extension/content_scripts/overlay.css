@@ -33,6 +33,13 @@
   cursor: pointer;
 }
 
+/* Wordmark EPISEEN on the card; the text stays "Episeen" so screen readers
+   say the word instead of spelling it. */
+.streamseeker-brand {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
 /* The site fills the svgs in its tiles, buttons and tables with
    currentColor; keep our outline icons hollow wherever they appear. */
 .streamseeker-native svg[fill="none"] {

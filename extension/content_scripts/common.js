@@ -333,9 +333,9 @@
       return btn;
     };
 
-    const row = (heading, sub, buttons = []) => el("div", { class: "streamseeker-card__row" }, [
+    const row = (heading, sub, buttons = [], headingClass = "") => el("div", { class: "streamseeker-card__row" }, [
       el("div", { class: "rating-card__head streamseeker-card__text" }, [
-        el("span", { class: "rating-card__question streamseeker-card__label", text: heading }),
+        el("span", { class: `rating-card__question streamseeker-card__label ${headingClass}`.trim(), text: heading }),
         sub,
       ]),
       buttons.length ? el("div", { class: "rating-card__actions streamseeker-card__actions" }, buttons) : null,
@@ -363,6 +363,7 @@
         favorite ? iconButton(favorite.icon, favorite.title, favorite.onClick, favorite.active) : null,
         onEpisode ? null : iconButton(collectIcon(seriesStatus(agg)), addLabel(options), openModal),
       ].filter(Boolean),
+      "streamseeker-brand",
     ));
     if (agg.total > 0) {
       parts.push(el("div", {

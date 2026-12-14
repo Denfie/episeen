@@ -7,11 +7,12 @@ required CLI version via the `minCliVersion` key in `manifest.json`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.35.3] - 2026-12-14
+## [0.35.4] - 2026-12-14
 
 ### Changed
 - Neuer Name: Episeen. Eigenes Logo (Fernseher mit Haken) im Browser; die
   Spalte in der Episodentabelle und die Karte heißen jetzt „Episeen“.
+- Der Name erscheint im Popup und auf der Karte als Schriftzug EPISEEN.
 - Jeder Zustand hat ein eigenes Symbol im Fernseher-Rahmen auf aniworld und
   s.to: Plus = noch nicht in der Sammlung, drei Punkte = wartet,
   Ladebalken = wird gesichert, grüner Haken = gesammelt, rotes
