@@ -1,4 +1,4 @@
-"""The command line entry points: `episeen` and the old `streamseeker` alias."""
+"""The command line entry point `episeen`."""
 
 from __future__ import annotations
 
@@ -30,11 +30,3 @@ def test_main_is_quiet_when_nothing_moves(monkeypatch, capsys, no_run) -> None:
     application.main()
     assert capsys.readouterr().err == ""
 
-
-def test_old_command_name_still_works_and_points_to_the_new_one(monkeypatch, capsys, no_run) -> None:
-    monkeypatch.setattr(paths, "migrate_legacy_home", lambda: False)
-
-    assert application.legacy_main() == 0
-
-    assert no_run == ["run"]
-    assert "episeen" in capsys.readouterr().err

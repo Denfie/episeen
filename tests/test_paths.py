@@ -38,9 +38,9 @@ def test_home_default_is_dot_episeen(user_home: Path) -> None:
     assert paths.home() == user_home / ".episeen"
 
 
-def test_home_honors_the_old_override_variable(user_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_home_ignores_the_old_override_variable(user_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STREAMSEEKER_HOME", str(user_home / "old-root"))
-    assert paths.home() == (user_home / "old-root").resolve()
+    assert paths.home() == user_home / ".episeen"
 
 
 def test_home_keeps_an_unmigrated_old_folder(user_home: Path) -> None:

@@ -10,6 +10,15 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-14
+
+### Removed
+
+- Der alte Befehl `streamseeker` und die Variable `STREAMSEEKER_HOME`
+  entfallen; es gibt nur noch `episeen` und `EPISEEN_HOME`. Der Umzug eines
+  alten `~/.streamseeker/` und das Entfernen alter Autostart-Einträge
+  bleiben, damit ein Upgrade nichts verliert.
+
 ## [0.7.0] - 2026-12-14
 
 ### Changed

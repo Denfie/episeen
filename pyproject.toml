@@ -1,6 +1,6 @@
 [project]
 name = "episeen"
-version = "0.7.0"
+version = "0.7.1"
 description = "Track your favourite series, animes and movies across streaming sites and maintain a personal collection."
 readme = "README.md"
 license = { text = "MIT" }
@@ -63,7 +63,6 @@ Issues = "https://github.com/Denfie/episeen/issues"
 
 [project.scripts]
 episeen = "episeen.console.application:main"
-streamseeker = "episeen.console.application:legacy_main"
 
 [build-system]
 requires = ["hatchling"]

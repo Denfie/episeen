@@ -51,9 +51,8 @@ Neuigkeiten und Einstellungen. Alle Daten liegen bei dir unter
 
 Das Projekt hieß früher StreamSeeker. Wer es schon installiert hat, führt
 einfach die Installationszeile unten aus: Der Datenordner zieht von
-`~/.streamseeker/` nach `~/.episeen/` um, die Erweiterung im Browser läuft
-ohne neues Laden weiter, und der alte Befehl `streamseeker` geht bis
-Version 1.0 weiterhin.
+`~/.streamseeker/` nach `~/.episeen/` um, und die Erweiterung im Browser
+läuft ohne neues Laden weiter. Der Befehl heißt jetzt `episeen`.
 
 Wer lieber ohne Browser arbeitet: Alles geht auch über die Kommandozeile
 (`episeen --help`).

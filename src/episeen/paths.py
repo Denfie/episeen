@@ -3,9 +3,8 @@
 Single source of truth — no other module should hardcode `"logs/…"` or
 `"downloads/…"` paths. All user-specific data lives under a single root
 directory, by default `~/.episeen/`, overridable via the `EPISEEN_HOME`
-environment variable. Installs from before the rename used `~/.streamseeker/`
-and `STREAMSEEKER_HOME`; both are still honored, and
-:func:`migrate_legacy_home` moves the old folder over.
+environment variable. Installs from before the rename used `~/.streamseeker/`;
+it is used until :func:`migrate_legacy_home` has moved it over.
 """
 
 from __future__ import annotations
@@ -16,17 +15,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-_ENV_VARS = ("EPISEEN_HOME", "STREAMSEEKER_HOME")
+_ENV_VAR = "EPISEEN_HOME"
 _DEFAULT_DIRNAME = ".episeen"
 _LEGACY_DIRNAME = ".streamseeker"
 
 
 def _override() -> str | None:
-    for name in _ENV_VARS:
-        value = os.environ.get(name)
-        if value:
-            return value
-    return None
+    return os.environ.get(_ENV_VAR) or None
 
 
 def home() -> Path:

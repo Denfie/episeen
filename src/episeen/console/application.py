@@ -113,12 +113,5 @@ def main() -> int:
     return exit_code
 
 
-def legacy_main() -> int:
-    """Entry point of the old `streamseeker` command, kept until 1.0."""
-    sys.stderr.write(
-        "Hinweis: Der Befehl heißt jetzt 'episeen'; 'streamseeker' geht noch bis Version 1.0.\n"
-    )
-    return main()
-
 if __name__ == "__main__":
     main()
