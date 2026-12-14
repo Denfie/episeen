@@ -1,130 +1,427 @@
-/* StreamSeeker — fixed bottom overlay on stream pages.
-   All selectors scoped under `.ss-overlay` so they never collide with host CSS. */
+/* StreamSeeker styles for aniworld.to / s.to pages.
+   Every selector is scoped to a `streamseeker-` class (or our data attribute) so the
+   host page is never restyled by accident. Values follow the sites' 2026
+   design (glass cards, accent blue, Open Sans) and use rem so they scale
+   with the host page like its own components. */
 
-.ss-overlay {
+:root {
+  --streamseeker-font: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --streamseeker-text: rgb(231, 238, 246);
+  --streamseeker-muted: rgba(255, 255, 255, 0.62);
+  --streamseeker-glass: rgba(53, 72, 107, 0.65);
+  --streamseeker-glass-solid: rgba(36, 50, 76, 0.96);
+  --streamseeker-glass-filter: blur(16px) saturate(1.6);
+  --streamseeker-surface: rgba(255, 255, 255, 0.1);
+  --streamseeker-surface-hover: rgba(255, 255, 255, 0.18);
+  --streamseeker-inset: rgba(0, 0, 0, 0.35);
+  /* Each site's own accent (aniworld blue, s.to light blue). */
+  --streamseeker-accent: var(--bs-primary, rgb(76, 99, 224));
+  --streamseeker-accent-hover: rgb(96, 118, 236);
+  --streamseeker-success: #34d399;
+  --streamseeker-warn: #fbbf24;
+  --streamseeker-danger: #f87171;
+  --streamseeker-queued: #a5b4fc;
+  --streamseeker-skipped: #fdba74;
+  --streamseeker-radius-card: 1rem;
+  --streamseeker-radius-pill: 0.5rem;
+}
+
+/* ---------- Native tiles (inside the site's .series-tiles row) ---------- */
+
+.streamseeker-tile {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The site fills tile icons with currentColor; keep our outline icons
+   hollow. */
+.streamseeker-tile .series-tile__icon svg[fill="none"] {
+  fill: none !important;
+}
+
+.streamseeker-tile:focus-visible {
+  outline: 2px solid var(--streamseeker-accent);
+  outline-offset: 2px;
+}
+
+.streamseeker-tile__dot {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(32, 44, 66);
+}
+
+.streamseeker-tile__dot--success { background: var(--streamseeker-success); }
+.streamseeker-tile__dot--warn    { background: var(--streamseeker-warn); }
+.streamseeker-tile__dot--danger  { background: var(--streamseeker-danger); }
+
+/* ---------- Status card (styled like the site's rating card) ---------- */
+
+/* Double class: the site's .rating-card brings its own flex layout. */
+.streamseeker-card,
+.rating-card.streamseeker-card {
+  margin: 1.25rem 0 0;
+  padding: 0.8rem 0.9rem;
+  background: var(--streamseeker-glass);
+  -webkit-backdrop-filter: var(--streamseeker-glass-filter);
+  backdrop-filter: var(--streamseeker-glass-filter);
+  border-radius: var(--streamseeker-radius-card);
+  color: var(--streamseeker-text);
+  font-family: var(--streamseeker-font);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0.7rem;
+}
+
+/* In the series hero the card sits in a text column: keep it compact. */
+.series-cta + .streamseeker-card,
+.series-cta + .rating-card.streamseeker-card {
+  max-width: 26rem;
+  margin-top: 0.75rem;
+}
+
+/* s.to series page: the card sits in the header's text column. */
+.streamseeker-card.streamseeker-card--header {
+  clear: both;
+  max-width: 30rem;
+  margin-top: 1rem;
+}
+
+/* s.to header buttons, next to the site's "Trailer" button. */
+.streamseeker-head-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  /* Floated right: the gap belongs on the right, towards the next button. */
+  margin: 0 0.5rem 0 0;
+}
+.streamseeker-head-btn__icon {
+  display: inline-flex;
+}
+.streamseeker-head-btn__icon svg {
+  width: 1em;
+  height: 1em;
+}
+.streamseeker-head-btn.is-active .streamseeker-head-btn__icon {
+  color: var(--streamseeker-accent);
+}
+
+.streamseeker-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.streamseeker-card__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.streamseeker-card__label {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.streamseeker-card__count {
+  font-size: 0.7rem;
+  color: var(--streamseeker-muted);
+}
+
+.streamseeker-card__actions {
+  display: flex;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+/* Fallback look of the square icon buttons; on aniworld the site's
+ * .rating-card__btn rules take over. */
+.streamseeker-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--streamseeker-text);
+  cursor: pointer;
+}
+
+.streamseeker-card__btn:hover { background: var(--streamseeker-surface-hover); }
+.streamseeker-card__btn.is-active,
+.rating-card__btn.streamseeker-card__btn.is-active {
+  background: var(--streamseeker-accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.streamseeker-card__btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.streamseeker-card__divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.streamseeker-card__bar {
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--streamseeker-inset);
+  overflow: hidden;
+}
+
+.streamseeker-card__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--streamseeker-success);
+}
+
+.streamseeker-card__hint {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--streamseeker-muted);
+  font: 0.7rem/1.3 var(--streamseeker-font);
+  cursor: pointer;
+}
+
+.streamseeker-card__hint:hover {
+  color: var(--streamseeker-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.streamseeker-card__btn:focus-visible,
+.streamseeker-card__hint:focus-visible,
+.streamseeker-row-btn:focus-visible,
+.streamseeker-btn:focus-visible {
+  outline: 2px solid var(--streamseeker-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Status pill (card + table column) ---------- */
+
+.streamseeker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: var(--streamseeker-surface);
+  color: var(--streamseeker-muted);
+  font: 600 0.65rem/1.4 var(--streamseeker-font);
+  white-space: nowrap;
+}
+
+.streamseeker-pill__icon {
+  display: inline-flex;
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.streamseeker-pill__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.streamseeker-pill--downloaded { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+.streamseeker-pill--queued     { background: rgba(129, 140, 248, 0.2); color: var(--streamseeker-queued); }
+.streamseeker-pill--failed     { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+.streamseeker-pill--skipped    { background: rgba(251, 146, 60, 0.18); color: var(--streamseeker-skipped); }
+
+/* ---------- Episode table column ---------- */
+
+.streamseeker-ep-head {
+  white-space: nowrap;
+}
+
+td.streamseeker-ep-cell {
+  white-space: nowrap;
+  text-align: right;
+  vertical-align: middle;
+  cursor: default;
+}
+
+.streamseeker-ep-cell > * {
+  vertical-align: middle;
+}
+
+td.streamseeker-ep-cell .streamseeker-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-left: 0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--streamseeker-surface);
+  color: var(--streamseeker-text);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+td.streamseeker-ep-cell .streamseeker-row-btn:hover { background: var(--streamseeker-accent); }
+
+td.streamseeker-ep-cell .streamseeker-row-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* ---------- Floating overlay (fallback when the page has no tile row) ---------- */
+
+.streamseeker-overlay {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 2147483000;
   width: 340px;
   max-width: calc(100vw - 32px);
-  padding: 10px 12px;
-  background: rgba(17, 24, 39, 0.96);
-  color: #e5e7eb;
-  font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--streamseeker-glass-solid);
+  -webkit-backdrop-filter: var(--streamseeker-glass-filter);
+  backdrop-filter: var(--streamseeker-glass-filter);
+  color: var(--streamseeker-text);
+  font: 13px/1.35 var(--streamseeker-font);
+  border-radius: 18px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 /* Minimized: tiny pill that just opens the overlay again on click. */
-.ss-overlay--minimized {
+.streamseeker-overlay--minimized {
   width: auto;
   min-width: 0;
-  padding: 6px 10px;
-  background: rgba(17, 24, 39, 0.92);
-  border: 1px solid rgba(96, 165, 250, 0.45);
+  padding: 6px 12px;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.ss-overlay--minimized .ss-overlay__meta,
-.ss-overlay--minimized .ss-overlay__actions {
+.streamseeker-overlay--minimized .streamseeker-overlay__meta,
+.streamseeker-overlay--minimized .streamseeker-overlay__actions {
   display: none;
 }
 
-.ss-overlay--minimized .ss-overlay__title {
+.streamseeker-overlay--minimized .streamseeker-overlay__title {
   font-size: 12px;
   max-width: 200px;
-  font-weight: 500;
-  color: #d1d5db;
+  font-weight: 600;
 }
 
-.ss-overlay--minimized .ss-overlay__toggle {
+.streamseeker-overlay--minimized .streamseeker-overlay__toggle {
   font-size: 14px;
 }
 
-.ss-overlay__pill-dot {
+.streamseeker-overlay__pill-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #60a5fa;
+  background: var(--streamseeker-accent);
   flex: 0 0 auto;
   margin-right: 4px;
 }
 
-.ss-overlay__pill-dot--success { background: #34d399; }
-.ss-overlay__pill-dot--warn    { background: #fbbf24; }
-.ss-overlay__pill-dot--danger  { background: #ef4444; }
+.streamseeker-overlay__pill-dot--success { background: var(--streamseeker-success); }
+.streamseeker-overlay__pill-dot--warn    { background: var(--streamseeker-warn); }
+.streamseeker-overlay__pill-dot--danger  { background: var(--streamseeker-danger); }
 
-.ss-overlay__row {
+.streamseeker-overlay__row {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.ss-overlay__title {
+.streamseeker-overlay__title {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ss-overlay__meta {
+.streamseeker-overlay__meta {
   margin-top: 4px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--streamseeker-muted);
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.ss-overlay__meta strong {
-  color: #d1d5db;
-  font-weight: 500;
+.streamseeker-overlay__meta strong {
+  color: var(--streamseeker-text);
+  font-weight: 600;
 }
 
-.ss-overlay__actions {
+.streamseeker-overlay__actions {
   display: flex;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 10px;
   align-items: center;
 }
 
-/* Kebab button (⋮) — discreet secondary actions menu */
+.streamseeker-overlay__toggle {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  color: var(--streamseeker-muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+}
 
-.ss-kebab {
+.streamseeker-overlay__toggle:hover { color: #fff; }
+
+/* Kebab button (⋮): discreet secondary actions menu */
+
+.streamseeker-kebab {
   position: relative;
   display: inline-block;
 }
 
-.ss-kebab__btn {
+.streamseeker-kebab__btn {
   background: transparent;
   border: 0;
-  color: #9ca3af;
+  color: var(--streamseeker-muted);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--streamseeker-radius-pill);
   transition: background 0.1s, color 0.1s;
 }
 
-.ss-kebab__btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.streamseeker-kebab__btn:hover { background: var(--streamseeker-surface); color: #fff; }
 
-.ss-kebab__menu {
+.streamseeker-kebab__menu {
   position: absolute;
   right: 0;
   bottom: 100%;
   margin-bottom: 6px;
-  min-width: 200px;
+  min-width: 220px;
   padding: 6px;
-  background: #1f2937;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
+  background: var(--streamseeker-glass-solid);
+  border-radius: 12px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
@@ -132,331 +429,323 @@
   z-index: 2147483050;
 }
 
-.ss-kebab__menu button {
+.streamseeker-kebab__menu button {
   background: transparent;
   border: 0;
   color: inherit;
   font: inherit;
   text-align: left;
-  padding: 6px 8px;
-  border-radius: 4px;
+  padding: 7px 10px;
+  border-radius: var(--streamseeker-radius-pill);
   cursor: pointer;
 }
 
-.ss-kebab__menu button:hover { background: rgba(96, 165, 250, 0.15); }
+.streamseeker-kebab__menu button:hover { background: var(--streamseeker-surface); }
 
-.ss-btn {
+/* ---------- Buttons (overlay + modal) ---------- */
+
+.streamseeker-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.04);
-  color: inherit;
-  font: inherit;
+  gap: 6px;
+  padding: 0.45rem 0.95rem;
+  border: 0;
+  border-radius: var(--streamseeker-radius-pill);
+  background: var(--streamseeker-surface);
+  color: var(--streamseeker-text);
+  font: 600 0.85rem/1.3 var(--streamseeker-font);
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition: background-color 0.15s, color 0.15s;
 }
 
-.ss-btn:hover {
-  background: rgba(96, 165, 250, 0.18);
-  border-color: rgba(96, 165, 250, 0.6);
-}
+.streamseeker-btn:hover { background: var(--streamseeker-surface-hover); }
 
-.ss-btn svg {
+.streamseeker-btn svg {
   width: 14px;
   height: 14px;
   flex: 0 0 auto;
 }
 
-.ss-btn--primary {
-  background: rgba(96, 165, 250, 0.25);
-  border-color: rgba(96, 165, 250, 0.75);
+.streamseeker-btn--primary {
+  background: var(--streamseeker-accent);
   color: #fff;
 }
 
-.ss-btn--active {
-  color: #fbbf24;
-}
+.streamseeker-btn--primary:hover { background: var(--streamseeker-accent-hover); }
 
-.ss-btn--success { color: #34d399; }
-.ss-btn--warn    { color: #fbbf24; }
-.ss-btn--danger  { color: #ef4444; }
-
-.ss-overlay__toggle {
-  margin-left: auto;
-  background: transparent;
-  border: 0;
-  color: #9ca3af;
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-  padding: 0 4px;
-}
-
-.ss-overlay__toggle:hover { color: #fff; }
+.streamseeker-btn--active  { color: var(--streamseeker-warn); }
+.streamseeker-btn--success { color: var(--streamseeker-success); }
+.streamseeker-btn--warn    { color: var(--streamseeker-warn); }
+.streamseeker-btn--danger  { color: var(--streamseeker-danger); }
 
 /* ---------- Modal ---------- */
 
-.ss-modal-backdrop {
+.streamseeker-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 2147483100;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(8, 12, 20, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.ss-modal {
-  width: 420px;
+.streamseeker-modal {
+  width: 30rem;
   max-width: calc(100vw - 32px);
-  padding: 18px 20px;
-  background: #1f2937;
-  color: #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 1.2rem 1.3rem;
+  background: var(--streamseeker-glass-solid);
+  -webkit-backdrop-filter: var(--streamseeker-glass-filter);
+  backdrop-filter: var(--streamseeker-glass-filter);
+  color: var(--streamseeker-text);
+  border-radius: var(--streamseeker-radius-card);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  font: 0.85rem/1.45 var(--streamseeker-font);
 }
 
-.ss-modal h2 {
-  margin: 0 0 6px;
-  font-size: 16px;
+.streamseeker-modal h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
 }
 
-.ss-modal p.subtle {
+.streamseeker-modal p.subtle {
   margin: 0 0 12px;
-  color: #9ca3af;
-  font-size: 12px;
+  color: var(--streamseeker-muted);
+  font-size: 0.75rem;
 }
 
-.ss-modal__options {
+.streamseeker-modal__footer {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.ss-modal__option {
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.04);
-  transition: background 0.12s, border-color 0.12s;
-}
-
-.ss-modal__option:hover {
-  background: rgba(96, 165, 250, 0.1);
-  border-color: rgba(96, 165, 250, 0.5);
-}
-
-.ss-modal__option--disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
-.ss-modal__option strong { display: block; font-weight: 600; }
-.ss-modal__option span   { display: block; font-size: 12px; color: #9ca3af; margin-top: 2px; }
-
-.ss-modal__footer {
-  display: flex;
+  padding-top: 0.4rem;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
 }
 
-.ss-modal__intent {
+.streamseeker-modal__intent {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: 10px 0;
+  gap: 0.5rem;
+  margin: 0.7rem 0;
 }
 
-.ss-modal__intent-btn {
-  background: rgba(255, 255, 255, 0.03);
+.streamseeker-modal__intent-btn {
+  background: var(--streamseeker-inset);
   color: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  padding: 8px 10px;
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.7rem;
   cursor: pointer;
   text-align: left;
   font: inherit;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: background-color 0.15s, box-shadow 0.15s;
 }
 
-.ss-modal__intent-btn strong {
+.streamseeker-modal__intent-btn:hover { background: var(--streamseeker-surface); }
+
+.streamseeker-modal__intent-btn strong {
   display: block;
   font-weight: 600;
 }
 
-.ss-modal__intent-btn .subtle {
+.streamseeker-modal__intent-btn .subtle {
   display: block;
-  font-size: 11px;
-  color: #9ca3af;
+  font-size: 0.7rem;
+  color: var(--streamseeker-muted);
   margin-top: 1px;
 }
 
-.ss-modal__intent-btn.is-active {
-  border-color: #60a5fa;
-  background: rgba(96, 165, 250, 0.15);
+.streamseeker-modal__intent-btn.is-active {
+  background: rgba(76, 99, 224, 0.25);
+  box-shadow: inset 0 0 0 1px var(--streamseeker-accent);
 }
 
-.ss-modal__modes {
+.streamseeker-modal__modes {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 8px 0;
+  gap: 0.3rem;
+  margin: 0.6rem 0;
 }
 
-.ss-modal__mode {
+.streamseeker-modal__mode {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 6px;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.6rem;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--streamseeker-inset);
+  transition: background-color 0.15s;
 }
 
-.ss-modal__mode:hover {
-  background: rgba(96, 165, 250, 0.1);
-}
+.streamseeker-modal__mode:hover { background: var(--streamseeker-surface); }
 
-.ss-modal__mode input[type="radio"] {
+.streamseeker-modal__mode input[type="radio"] {
   margin-top: 3px;
-  accent-color: #60a5fa;
+  accent-color: var(--streamseeker-accent);
 }
 
-.ss-modal__mode strong {
+.streamseeker-modal__mode strong {
   display: block;
   font-weight: 600;
 }
 
-.ss-modal__mode .subtle {
+.streamseeker-modal__mode .subtle {
   display: block;
-  font-size: 12px;
-  color: #9ca3af;
+  font-size: 0.75rem;
+  color: var(--streamseeker-muted);
   margin-top: 1px;
 }
 
-.ss-modal__fields {
+.streamseeker-modal__fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 10px 0;
+  gap: 0.6rem;
+  margin: 0.7rem 0;
 }
 
-.ss-modal__field {
+.streamseeker-modal__field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.3rem;
 }
 
-.ss-modal__field .subtle {
-  font-size: 11px;
-  color: #9ca3af;
+.streamseeker-modal__field .subtle {
+  font-size: 0.7rem;
+  color: var(--streamseeker-muted);
 }
 
-.ss-modal__select {
+.streamseeker-modal__select {
   appearance: none;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--streamseeker-inset);
   color: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--streamseeker-radius-pill);
+  padding: 0.45rem 0.65rem;
   font: inherit;
-  font-size: 13px;
+  font-size: 0.85rem;
 }
 
-.ss-btn--primary {
-  background: #3b82f6 !important;
-  color: white !important;
-  border-color: #3b82f6 !important;
+.streamseeker-modal__select:focus-visible {
+  outline: 2px solid var(--streamseeker-accent);
+  outline-offset: 1px;
 }
 
-.ss-btn--primary:hover {
-  background: #2563eb !important;
-}
+/* ---------- Toast notifications ---------- */
 
-/* Toast notifications */
-
-.ss-toast {
+.streamseeker-toast {
   position: fixed;
   left: 50%;
   top: 16px;
   transform: translateX(-50%);
   z-index: 2147483200;
-  padding: 8px 14px;
-  background: rgba(52, 211, 153, 0.95);
-  color: #0b1320;
-  font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  animation: ss-toast-in 0.18s ease-out;
+  padding: 9px 16px;
+  background: var(--streamseeker-glass-solid);
+  -webkit-backdrop-filter: var(--streamseeker-glass-filter);
+  backdrop-filter: var(--streamseeker-glass-filter);
+  color: var(--streamseeker-text);
+  font: 600 13px/1.35 var(--streamseeker-font);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(52, 211, 153, 0.6);
+  animation: streamseeker-toast-in 0.18s ease-out;
 }
 
-.ss-toast--error { background: rgba(239, 68, 68, 0.95); color: white; }
+.streamseeker-toast--error {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(248, 113, 113, 0.8);
+}
 
-@keyframes ss-toast-in {
+@keyframes streamseeker-toast-in {
   from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streamseeker-toast { animation: none; }
 }
 
 /* ---------- In-page link colouring ---------- */
 /*
  * The content script marks host-page season/episode links with these data
  * attributes. They get a subtle background tint so the user can see at a
- * glance what's in their collection — without loud buttons.
- * The tint uses !important to survive strong host-site selectors.
+ * glance what's in their collection. The tint uses !important to survive
+ * strong host-site selectors.
  */
 
-a[data-ss-state] {
+/* Site pills (.nav-link) keep their own radius. */
+a[data-streamseeker-state]:not(.nav-link) {
   border-radius: 3px;
 }
 
 /* Cascade the state colour into inner spans/strong so wrappers can't
  * re-impose a low-contrast site colour. Double attribute selector +
  * universal child out-specifies rules like `.some-nav ul li a *`. */
-a[data-ss-state][data-ss-state] * {
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state] * {
   color: inherit !important;
 }
 
-/* Double the [data-ss-state] attribute selector to out-specify host rules
- * like `.hosterSiteDirectNav ul li a { color: … !important }` (aniworld). */
-a[data-ss-state][data-ss-state="downloaded"] {
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="downloaded"] {
   background-color: rgba(52, 211, 153, 0.22) !important;
   box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35) !important;
   color: #6ee7b7 !important;
 }
 
-a[data-ss-state][data-ss-state="partial"] {
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="partial"] {
   background-color: rgba(251, 191, 36, 0.20) !important;
   box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35) !important;
   color: #fcd34d !important;
 }
 
-a[data-ss-state][data-ss-state="queued"] {
-  background-color: rgba(96, 165, 250, 0.18) !important;
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.35) !important;
-  color: #93c5fd !important;
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="queued"] {
+  background-color: rgba(129, 140, 248, 0.22) !important;
+  box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.4) !important;
+  color: var(--streamseeker-queued) !important;
 }
 
-a[data-ss-state][data-ss-state="skipped"] {
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="skipped"] {
   background-color: rgba(251, 146, 60, 0.20) !important;
   box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.40) !important;
-  color: #fdba74 !important;
+  color: var(--streamseeker-skipped) !important;
 }
 
-a[data-ss-state][data-ss-state="failed"] {
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="failed"] {
   background-color: rgba(239, 68, 68, 0.14) !important;
   box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.32) !important;
   color: #fca5a5 !important;
 }
 
+/* Site pills (season/episode navigation) keep the site's own colours; the
+ * collection state shows as a slim bar along the bottom edge. */
+a.nav-link[data-streamseeker-state] {
+  position: relative;
+  overflow: hidden;
+}
+
+a.nav-link[data-streamseeker-state]::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--streamseeker-indicator, transparent);
+  pointer-events: none;
+}
+
+a.nav-link[data-streamseeker-state="downloaded"] { --streamseeker-indicator: var(--streamseeker-success); }
+a.nav-link[data-streamseeker-state="partial"]    { --streamseeker-indicator: var(--streamseeker-warn); }
+a.nav-link[data-streamseeker-state="queued"]     { --streamseeker-indicator: var(--streamseeker-queued); }
+a.nav-link[data-streamseeker-state="skipped"]    { --streamseeker-indicator: var(--streamseeker-skipped); }
+a.nav-link[data-streamseeker-state="failed"]     { --streamseeker-indicator: var(--streamseeker-danger); }
+
 /* Span-badge variant: wraps just the "Folge N" text node inside an
  * anchor so unrelated text (title, hoster, flags) never gets tinted. */
-.ss-ep-badge {
+.streamseeker-ep-badge {
   display: inline-block;
   padding: 1px 8px;
   border-radius: 4px;
@@ -464,32 +753,127 @@ a[data-ss-state][data-ss-state="failed"] {
   line-height: 1.4;
 }
 
-.ss-ep-badge[data-ss-state="downloaded"] {
+.streamseeker-ep-badge[data-streamseeker-state="downloaded"] {
   background-color: rgba(52, 211, 153, 0.22) !important;
   box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35) !important;
   color: #6ee7b7 !important;
 }
 
-.ss-ep-badge[data-ss-state="partial"] {
+.streamseeker-ep-badge[data-streamseeker-state="partial"] {
   background-color: rgba(251, 191, 36, 0.20) !important;
   box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35) !important;
   color: #fcd34d !important;
 }
 
-.ss-ep-badge[data-ss-state="queued"] {
-  background-color: rgba(96, 165, 250, 0.18) !important;
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.35) !important;
-  color: #93c5fd !important;
+.streamseeker-ep-badge[data-streamseeker-state="queued"] {
+  background-color: rgba(129, 140, 248, 0.22) !important;
+  box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.4) !important;
+  color: var(--streamseeker-queued) !important;
 }
 
-.ss-ep-badge[data-ss-state="skipped"] {
+.streamseeker-ep-badge[data-streamseeker-state="skipped"] {
   background-color: rgba(251, 146, 60, 0.20) !important;
   box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.40) !important;
-  color: #fdba74 !important;
+  color: var(--streamseeker-skipped) !important;
 }
 
-.ss-ep-badge[data-ss-state="failed"] {
+.streamseeker-ep-badge[data-streamseeker-state="failed"] {
   background-color: rgba(239, 68, 68, 0.14) !important;
   box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.32) !important;
   color: #fca5a5 !important;
+}
+
+/* ---- Tooltips --------------------------------------------------------
+   Same look as the site's tooltips on its action tiles (pure CSS on
+   [data-tip]). The site scopes them to its action row; these rules give
+   our card and table buttons the same tooltip. Buttons at the right edge
+   open their tooltip to the left so it stays inside the viewport. */
+.streamseeker-native[data-tip],
+.streamseeker-native [data-tip] { position: relative; }
+
+.streamseeker-native[data-tip]::after,
+.streamseeker-native [data-tip]::after,
+.streamseeker-native[data-tip]::before,
+.streamseeker-native [data-tip]::before {
+  position: absolute;
+  left: 50%;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s, transform .12s;
+}
+.streamseeker-native[data-tip]::after,
+.streamseeker-native [data-tip]::after {
+  content: attr(data-tip);
+  bottom: calc(100% + .6rem);
+  transform: translate(-50%, 4px);
+  padding: .45rem .75rem;
+  border-radius: .5rem;
+  background: rgb(238, 242, 251);
+  color: rgb(25, 35, 50);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: rgba(0, 0, 0, .35) 0 6px 18px;
+}
+.streamseeker-native[data-tip]::before,
+.streamseeker-native [data-tip]::before {
+  content: "";
+  z-index: 31;
+  width: 10px;
+  height: 10px;
+  bottom: calc(100% - 5px + .6rem);
+  transform: translate(-50%, 4px) rotate(45deg);
+  background: rgb(238, 242, 251);
+}
+.streamseeker-native[data-tip]:is(:hover, :focus-visible)::after,
+.streamseeker-native [data-tip]:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  transform: translate(-50%);
+}
+.streamseeker-native[data-tip]:is(:hover, :focus-visible)::before,
+.streamseeker-native [data-tip]:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: translate(-50%) rotate(45deg);
+}
+
+/* Card buttons sit at the right edge: tooltip grows to the left, arrow
+   stays centred above the button. */
+.streamseeker-card [data-tip]::after {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+.streamseeker-card [data-tip]:is(:hover, :focus-visible)::after { transform: none; }
+.streamseeker-card [data-tip]::before {
+  left: auto;
+  right: calc(50% - 5px);
+  transform: translateY(4px) rotate(45deg);
+}
+.streamseeker-card [data-tip]:is(:hover, :focus-visible)::before { transform: rotate(45deg); }
+
+/* Table buttons: tooltip to the left at row height, so neither the table
+   header (first row) nor the table end (last row) can cover it. */
+.streamseeker-ep-cell [data-tip]::after {
+  left: auto;
+  bottom: auto;
+  top: 50%;
+  right: calc(100% + .6rem);
+  transform: translate(4px, -50%);
+}
+.streamseeker-ep-cell [data-tip]:is(:hover, :focus-visible)::after { transform: translate(0, -50%); }
+.streamseeker-ep-cell [data-tip]::before {
+  left: auto;
+  bottom: auto;
+  top: 50%;
+  right: calc(100% + .6rem - 5px);
+  transform: translate(4px, -50%) rotate(45deg);
+}
+.streamseeker-ep-cell [data-tip]:is(:hover, :focus-visible)::before { transform: translate(0, -50%) rotate(45deg); }
+
+/* The site fills every svg inside its buttons; keep outline icons hollow. */
+.streamseeker-head-btn svg[fill="none"],
+.streamseeker-card__btn svg[fill="none"] {
+  fill: none !important;
 }

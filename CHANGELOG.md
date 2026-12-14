@@ -10,8 +10,37 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
+### Added
+
+- **Einstellbare Seitenadresse** für AniWorld und S.to (`aniworldto_base_url`,
+  `sto_base_url` in `config.json`, auch über die Extension-Einstellungen).
+  Sammlung, Ordner und Favoriten bleiben unverändert; eine Änderung wirkt ohne
+  Daemon-Neustart.
+- Hintergrund-Threads tragen den vollen Namen `streamseeker-…`.
+- `POST /library/check` frischt Folgenzahlen und „Neu“-Hinweise einer
+  einzelnen Serie auf (mit Mindestabstand, Standard 6 Stunden).
+
+### Changed
+
+- AniWorld und S.to teilen sich eine gemeinsame Implementierung.
+- Filme/Specials von AniWorld laufen wie bei S.to als Staffel 0; neue Dateien
+  heißen `<slug>-s0eN-<sprache>.mp4`. Ältere Film-Einträge in der Queue
+  werden weiterhin geladen und behalten ihren Dateinamen.
+- Die tägliche Update-Prüfung übernimmt die aktuellen Folgenzahlen jeder
+  Staffel in die Sammlung, damit Fortschrittsanzeigen mit laufenden Serien
+  mitwachsen.
+
 ### Fixed
 
+- **AniWorld funktioniert wieder:** Suche, Staffeln, Folgen, Sprachen und
+  Hoster werden nach dem Umbau der Seite wieder erkannt; besserer
+  Datenabruf.
+- Bietet ein Hoster die gewählte Sprache nicht an, wird jetzt der nächste
+  Hoster versucht, statt den Download abzubrechen.
+- Schlägt die Update-Prüfung fehl oder findet nichts, bleibt der letzte gute
+  Stand erhalten; dadurch entstehen keine falschen „Neu“-Meldungen mehr.
 - **Selbstheilung der Download-Queue.** Wenn der Worker-Thread aus
   irgendeinem Grund stoppt (sauberes Beenden, unerwarteter Fehler im
   Loop), während der Daemon selbst noch läuft, wurde die Queue

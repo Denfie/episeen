@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -65,7 +66,7 @@ def _ensure_library_stub_async(stream: str, slug: str, type_: str) -> None:
         _safe_enrich(key, KIND_LIBRARY)
         _populate_season_totals(stream, slug, type_)
 
-    threading.Thread(target=_worker, name=f"ss-enqueue-stub-{slug}", daemon=True).start()
+    threading.Thread(target=_worker, name=f"streamseeker-enqueue-stub-{slug}", daemon=True).start()
 
 
 def _populate_season_totals(stream: str, slug: str, type_: str) -> None:
@@ -373,6 +374,23 @@ def _library_state(stream: str, slug: str) -> dict:
 # ---------------------------------------------------------------------
 
 
+# Config keys holding an alternative site address per stream, e.g.
+# "sto_base_url": "http://186.2.175.5" when the domain does not resolve.
+BASE_URL_KEYS = ("aniworldto_base_url", "sto_base_url")
+_BASE_URL_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d{1,5})?$")
+
+
+def normalize_base_url(value) -> Optional[str]:
+    """Return the cleaned address (scheme + host [+ port]), "" for "use the
+    default domain", or None when the value is not a valid address."""
+    if value is None:
+        return ""
+    text = str(value).strip().rstrip("/")
+    if text == "":
+        return ""
+    return text if _BASE_URL_RE.match(text) else None
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="StreamSeeker Daemon",
@@ -586,6 +604,7 @@ def create_app() -> FastAPI:
         "ddos_timer",
         "language",
         "overlay_collapsed_default",
+        *BASE_URL_KEYS,
     }
 
     def _read_config_safely() -> dict:
@@ -644,9 +663,29 @@ def create_app() -> FastAPI:
                 # locale bundle would just silently fall back to English.
                 if k == "language" and v not in SUPPORTED_LANGUAGES:
                     continue
+                if k in BASE_URL_KEYS:
+                    v = normalize_base_url(v)
+                    if v is None:
+                        continue
+                    if v == "":
+                        # Empty means "back to the default domain".
+                        cfg.pop(k, None)
+                        applied[k] = ""
+                        continue
                 cfg[k] = v
                 applied[k] = v
             _write_config(cfg)
+            # Site addresses take effect without a daemon restart: the
+            # streams read them from the shared handler config.
+            base_urls = {k: applied[k] for k in BASE_URL_KEYS if k in applied}
+            if base_urls:
+                from streamseeker.api.handler import StreamseekerHandler
+                live = StreamseekerHandler().config
+                for k, v in base_urls.items():
+                    if v:
+                        live[k] = v
+                    else:
+                        live.pop(k, None)
             # Live-apply language so subsequent log lines speak it.
             if "language" in applied:
                 set_language(applied["language"])
@@ -910,7 +949,7 @@ def create_app() -> FastAPI:
             }
 
         threading.Thread(target=checker.run_once, daemon=True,
-                         name="ss-update-check-manual").start()
+                         name="streamseeker-update-check-manual").start()
         return {"started": True}
 
     # -----------------------------------------------------------------
@@ -932,6 +971,33 @@ def create_app() -> FastAPI:
     @app.get("/library/state")
     def library_state(stream: str, slug: str) -> dict:
         return _library_state_cached(stream, slug)
+
+    @app.post("/library/check")
+    def library_check(stream: str, slug: str, max_age_hours: float = 6.0) -> dict:
+        """Re-scrape one library entry (episode totals + "Neu" updates) when
+        its last check is older than ``max_age_hours``. Called by the
+        extension when the user opens the series page, so new episodes show
+        up without waiting for the daily sweep. Blocks until done; the
+        caller re-reads ``/library/state`` afterwards."""
+        from streamseeker.api.core.library.updates import check_entry
+        from streamseeker.api.handler import StreamseekerHandler
+
+        key = _format_key(stream, slug)
+        store = LibraryStore()
+        entry = store.get(KIND_LIBRARY, key)
+        if not entry:
+            return {"checked": False, "reason": "not in library"}
+        last = entry.get("last_checked")
+        if last:
+            try:
+                age = datetime.now(timezone.utc) - datetime.fromisoformat(last)
+                if age.total_seconds() < max_age_hours * 3600:
+                    return {"checked": False, "reason": "fresh"}
+            except ValueError:
+                pass
+        result = check_entry(StreamseekerHandler(), store, KIND_LIBRARY, key)
+        _invalidate_library_state_cache(stream, slug)
+        return {"checked": True, "changed": result.changed, "error": result.error}
 
     @app.get("/library/{key:path}/poster")
     def library_poster(key: str):
@@ -1111,7 +1177,7 @@ def create_app() -> FastAPI:
                     def _do() -> None:
                         result["ok"] = _enrich_and_populate(resolver, row)
                     sub = threading.Thread(
-                        target=_do, name=f"ss-refresh-entry-{index}", daemon=True,
+                        target=_do, name=f"streamseeker-refresh-entry-{index}", daemon=True,
                     )
                     sub.start()
                     sub.join(timeout=entry_timeout)
@@ -1137,7 +1203,7 @@ def create_app() -> FastAPI:
                     _REFRESH_ALL_STATE["finished_at"] = time.time()
                     _persist_refresh_state_locked()
 
-        threading.Thread(target=_worker, name="ss-refresh-all", daemon=True).start()
+        threading.Thread(target=_worker, name="streamseeker-refresh-all", daemon=True).start()
         return {"queued": len(keys), "delay_seconds": delay_seconds}
 
     @app.get("/library/refresh-all/status")

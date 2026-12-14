@@ -82,10 +82,11 @@ def diff_signatures(old: dict | None, new: dict) -> list[dict]:
       - new_episode:  ``{"type":"new_episode","season":3,"from":11,"to":12}``
       - new_movie:    ``{"type":"new_movie","count_before":2,"count_after":3}``
 
-    If ``old`` is None (first-ever signature), nothing is reported — we only
-    alert on actual *changes*, not on initial discovery.
+    If ``old`` is None (first-ever signature) or empty (stored while the
+    scrape found nothing, e.g. during a site redesign), nothing is reported:
+    we only alert on actual *changes*, not on initial discovery.
     """
-    if old is None:
+    if not _has_content(old):
         return []
 
     now = _now()
@@ -94,8 +95,13 @@ def diff_signatures(old: dict | None, new: dict) -> list[dict]:
     old_seasons = (old.get("seasons") or {})
     new_seasons = (new.get("seasons") or {})
 
+    old_movies = int(old.get("movies") or 0)
     for season_key in new_seasons:
         if season_key not in old_seasons:
+            # Movies moved into season 0 on aniworld/s.to; when movies were
+            # already known this is the same content, not a new season.
+            if season_key == "0" and old_movies > 0:
+                continue
             updates.append({
                 "type": "new_season",
                 "season": int(season_key) if season_key.isdigit() else season_key,
@@ -113,7 +119,6 @@ def diff_signatures(old: dict | None, new: dict) -> list[dict]:
                     "detected_at": now,
                 })
 
-    old_movies = int(old.get("movies") or 0)
     new_movies = int(new.get("movies") or 0)
     if new_movies > old_movies:
         updates.append({
@@ -124,6 +129,10 @@ def diff_signatures(old: dict | None, new: dict) -> list[dict]:
         })
 
     return updates
+
+
+def _has_content(signature: dict | None) -> bool:
+    return bool(signature and (signature.get("seasons") or signature.get("movies")))
 
 
 # ---------------------------------------------------------------------
@@ -153,6 +162,20 @@ def check_entry(handler, store: LibraryStore, kind: str, key: str) -> CheckResul
     except Exception as exc:  # noqa: BLE001 — treat as transient, leave prior state intact
         logger.debug(f"signature build failed {key}: {exc}")
         return CheckResult(key=key, kind=kind, error=str(exc))
+
+    if not _has_content(new_sig):
+        # Nothing found: site down or changed. Keep the previous signature
+        # so a later successful scrape is compared against real data.
+        return CheckResult(key=key, kind=kind, error="no content found")
+
+    # Keep the collection totals ("12/24 Folgen") in step with the site.
+    # Season 0 (movies/specials) stays out, like in the initial totals.
+    store.update_season_totals(key, {
+        int(season): count
+        for season, count in new_sig["seasons"].items()
+        if str(season).isdigit() and int(season) > 0
+    })
+    entry = store.get(kind, key) or entry
 
     old_sig = entry.get("content_signature")
     new_updates = diff_signatures(old_sig, new_sig)
@@ -238,7 +261,7 @@ class UpdateChecker:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._run, daemon=True, name="ss-update-checker")
+        self._thread = threading.Thread(target=self._run, daemon=True, name="streamseeker-update-checker")
         self._thread.start()
 
     def stop(self) -> None:

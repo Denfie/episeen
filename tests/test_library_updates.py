@@ -285,3 +285,80 @@ def test_dismiss_all_endpoint_idempotent_when_nothing_pending(client: TestClient
     response = client.post("/updates/dismiss-all")
     assert response.status_code == 200
     assert response.json() == {"dismissed": 0}
+
+
+# --- signature robustness + totals --------------------------------------
+
+
+def test_diff_signatures_ignores_empty_previous_signature() -> None:
+    # Stored while the scrape found nothing (e.g. during a site redesign).
+    old = {"seasons": {}, "movies": 0}
+    new = {"seasons": {"1": 26, "2": 10}, "movies": 0}
+    assert diff_signatures(old, new) == []
+
+
+def test_diff_signatures_season_zero_replacing_movies_is_not_new() -> None:
+    old = {"seasons": {"1": 12}, "movies": 2}
+    new = {"seasons": {"0": 2, "1": 12}, "movies": 0}
+    assert diff_signatures(old, new) == []
+
+
+def test_check_entry_keeps_signature_when_scrape_finds_nothing() -> None:
+    store = LibraryStore()
+    store.add(KIND_LIBRARY, {
+        "stream": "aniworldto", "slug": "gone",
+        "content_signature": {"seasons": {"1": 3}, "movies": 0},
+    })
+    handler = MagicMock()
+    handler.search.return_value = None
+
+    result = check_entry(handler, store, KIND_LIBRARY, "aniworldto::gone")
+    assert result.error
+    entry = store.get(KIND_LIBRARY, "aniworldto::gone") or {}
+    assert entry["content_signature"] == {"seasons": {"1": 3}, "movies": 0}
+
+
+def test_check_entry_updates_season_totals_without_season_zero() -> None:
+    store = LibraryStore()
+    store.add(KIND_LIBRARY, {
+        "stream": "aniworldto", "slug": "bookworm",
+        "seasons": {"3": {"episode_count": 6, "downloaded": [1, 2, 3, 4]}},
+        "content_signature": {"seasons": {"3": 6}, "movies": 0},
+    })
+    handler = MagicMock()
+    handler.search.return_value = {"types": ["staffel"], "series": [0, 3], "movies": []}
+    handler.search_episodes.side_effect = lambda *_a, **_k: [1, 2] if _a[3] == 0 else list(range(1, 25))
+
+    check_entry(handler, store, KIND_LIBRARY, "aniworldto::bookworm")
+
+    seasons = (store.get(KIND_LIBRARY, "aniworldto::bookworm") or {})["seasons"]
+    assert seasons["3"]["episode_count"] == 24
+    assert seasons["3"]["downloaded"] == [1, 2, 3, 4]
+    assert "0" not in seasons
+
+
+def test_library_check_endpoint_refreshes_stale_entry_only(client: TestClient, monkeypatch) -> None:
+    from streamseeker.api.core.library import updates as updates_mod
+
+    store = LibraryStore()
+    store.add(KIND_LIBRARY, {"stream": "aniworldto", "slug": "show"})
+    calls = []
+
+    def fake_check(handler, st, kind, key):
+        calls.append(key)
+        entry = dict(st.get(kind, key) or {})
+        from datetime import datetime, timezone
+        entry["last_checked"] = datetime.now(timezone.utc).isoformat()
+        st.add(kind, entry)
+        return CheckResult(key=key, kind=kind, changed=True)
+
+    monkeypatch.setattr(updates_mod, "check_entry", fake_check)
+
+    first = client.post("/library/check", params={"stream": "aniworldto", "slug": "show"}).json()
+    assert first["checked"] is True
+    second = client.post("/library/check", params={"stream": "aniworldto", "slug": "show"}).json()
+    assert second == {"checked": False, "reason": "fresh"}
+    assert calls == ["aniworldto::show"]
+
+    missing = client.post("/library/check", params={"stream": "aniworldto", "slug": "nope"}).json()
+    assert missing["checked"] is False

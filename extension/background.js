@@ -6,6 +6,8 @@
 // the page-decoration data. This worker now owns the *single* SSE connection
 // to the daemon and fans events out to all tabs via chrome.runtime ports.
 
+import "./lib/api.js";
+
 const BASE = "http://127.0.0.1:8765";
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -24,12 +26,85 @@ async function daemonAlive() {
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg && msg.type === "ss:daemon-alive") {
+  if (msg && msg.type === "streamseeker:daemon-alive") {
     daemonAlive().then((alive) => sendResponse({ alive }));
     return true; // async response
   }
+  // Daemon requests relayed for content scripts (see lib/api.js).
+  if (msg && msg.type === "streamseeker:api") {
+    globalThis.streamseekerApi.request(msg.method, msg.path, msg.body).then(
+      (data) => sendResponse({ data }),
+      (err) => sendResponse({ error: err.message || String(err), status: err.status }),
+    );
+    return true;
+  }
+  if (msg && msg.type === "streamseeker:svg" && /^[a-z0-9-]+$/.test(msg.name || "")) {
+    fetch(chrome.runtime.getURL(`icons/svg/${msg.name}.svg`))
+      .then((r) => r.text())
+      .then((svg) => sendResponse({ svg }), () => sendResponse({}));
+    return true;
+  }
+  if (msg && msg.type === "streamseeker:sync-site-scripts") {
+    syncSiteScripts().then(() => sendResponse({ ok: true }));
+    return true;
+  }
   return false;
 });
+
+// ---------- alternative site addresses ------------------------------------
+//
+// When a site's domain does not resolve, the user can enter another address
+// (e.g. an IP) in the settings; the daemon stores it as <stream>_base_url.
+// The manifest only covers the default domains, so the content scripts are
+// registered for that address at runtime. The popup asks for the host
+// permission when the address is saved; without it nothing is registered.
+
+const SITE_SCRIPTS = {
+  aniworldto: ["lib/api.js", "content_scripts/common.js", "content_scripts/aniworldto.js"],
+  sto: ["lib/api.js", "content_scripts/common.js", "content_scripts/sto.js"],
+};
+
+// Serialized: two overlapping runs would register the same script id twice.
+let siteScriptsSync = Promise.resolve();
+function syncSiteScripts() {
+  siteScriptsSync = siteScriptsSync.then(registerSiteScripts).catch((err) => {
+    console.warn("[streamseeker] site script registration failed", err);
+  });
+  return siteScriptsSync;
+}
+
+async function registerSiteScripts() {
+  let config;
+  try {
+    const resp = await fetch(`${BASE}/settings`, { cache: "no-store" });
+    if (!resp.ok) return;
+    config = (await resp.json()).config || {};
+  } catch (_) {
+    return; // daemon not reachable, keep the current registration
+  }
+  const scripts = [];
+  for (const [stream, js] of Object.entries(SITE_SCRIPTS)) {
+    const base = config[`${stream}_base_url`];
+    if (!base) continue;
+    const origin = `${base}/*`;
+    if (!(await chrome.permissions.contains({ origins: [origin] }))) continue;
+    scripts.push({
+      id: `streamseeker-site-${stream}`,
+      matches: [origin],
+      js,
+      css: ["content_scripts/overlay.css"],
+      runAt: "document_idle",
+    });
+  }
+  const current = await chrome.scripting.getRegisteredContentScripts();
+  // Every dynamic registration of this extension is a site script; drop all
+  // of them (also IDs from older versions) before registering anew.
+  const ids = current.map((s) => s.id);
+  if (ids.length) await chrome.scripting.unregisterContentScripts({ ids });
+  if (scripts.length) await chrome.scripting.registerContentScripts(scripts);
+}
+
+syncSiteScripts();
 
 // ---------- self-update via daemon-managed disk copy ---------------------
 //
@@ -78,9 +153,9 @@ async function checkForUpdate() {
 chrome.runtime.onStartup.addListener(() => { checkForUpdate(); });
 chrome.runtime.onInstalled.addListener(() => { checkForUpdate(); });
 checkForUpdate();
-chrome.alarms?.create?.("ss:check-update", { periodInMinutes: 5 });
+chrome.alarms?.create?.("streamseeker:check-update", { periodInMinutes: 5 });
 chrome.alarms?.onAlarm.addListener((alarm) => {
-  if (alarm.name === "ss:check-update") checkForUpdate();
+  if (alarm.name === "streamseeker:check-update") checkForUpdate();
 });
 
 // ---------- SSE multiplexer ----------------------------------------------
@@ -97,7 +172,7 @@ let backoff = 1000;
 function broadcast(event, data) {
   for (const port of subscribers) {
     try {
-      port.postMessage({ type: "ss:event", event, data });
+      port.postMessage({ type: "streamseeker:event", event, data });
     } catch (_) {
       // Port disconnected mid-broadcast; will be cleaned up by onDisconnect.
     }
@@ -182,7 +257,7 @@ function stopSseIfIdle() {
 }
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== "ss:events") return;
+  if (port.name !== "streamseeker:events") return;
   subscribers.add(port);
   port.onDisconnect.addListener(() => {
     subscribers.delete(port);

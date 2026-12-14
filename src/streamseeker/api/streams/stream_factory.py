@@ -44,8 +44,9 @@ class StreamFactory(metaclass=Singleton):
                     sys.modules[spec.name] = module
                     spec.loader.exec_module(module)
                     clsmembers = inspect.getmembers(sys.modules[spec.name], inspect.isclass)
-                    # find the class that inherits from StreamBase
+                    # find the class that inherits from StreamBase; imported
+                    # abstract bases (e.g. PlatformStream) carry no name
                     for obj in clsmembers:
-                        if inspect.isclass(obj[1]) and issubclass(obj[1], (StreamBase)) and obj[1].__name__ not in ("StreamBase", "Logger"):
+                        if inspect.isclass(obj[1]) and issubclass(obj[1], (StreamBase)) and obj[1].name:
                             self.register(obj[1]())
                             break

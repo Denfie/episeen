@@ -1,6 +1,6 @@
 // Tiny i18n runtime for the StreamSeeker popup + content scripts.
 //
-// `window.ssI18n.de` and `window.ssI18n.en` are populated by
+// `window.streamseekerI18n.de` and `window.streamseekerI18n.en` are populated by
 // `extension/locales/{de,en}.js` (loaded as plain <script>s before
 // this file). `setLanguage(code)` switches the active bundle;
 // `t("key", {placeholder: value})` looks up + format-substitutes.
@@ -11,7 +11,7 @@
   let active = DEFAULT;
 
   function bundle(code) {
-    return (window.ssI18n && window.ssI18n[code]) || {};
+    return (window.streamseekerI18n && window.streamseekerI18n[code]) || {};
   }
 
   function setLanguage(code) {
@@ -29,9 +29,9 @@
     );
   }
 
-  window.ssI18n = window.ssI18n || {};
-  window.ssI18n.setLanguage = setLanguage;
-  window.ssI18n.getLanguage = getLanguage;
-  window.ssI18n.t = t;
-  window.ssI18n.SUPPORTED = SUPPORTED;
+  window.streamseekerI18n = window.streamseekerI18n || {};
+  window.streamseekerI18n.setLanguage = setLanguage;
+  window.streamseekerI18n.getLanguage = getLanguage;
+  window.streamseekerI18n.t = t;
+  window.streamseekerI18n.SUPPORTED = SUPPORTED;
 })();

@@ -61,6 +61,10 @@
     "settings.section.collection": "Collection",
     "settings.section.metadata": "Metadata",
     "settings.section.language": "Language",
+    "settings.section.sites": "Site addresses",
+    "settings.label.aniworldto_base_url": "AniWorld address",
+    "settings.label.sto_base_url": "S.to address",
+    "settings.sites.hint": "Only fill in when a site is not reachable under its domain, e.g. with an IP address like http://1.2.3.4. Leave empty for the default address. On save the browser asks once for permission to access this address.",
     "settings.section.overlay": "Stream-page overlay",
     "settings.overlay.collapsed_default": "Collapsed by default",
     "settings.overlay.hint": "Only controls the initial state on new tabs/pages. Manually expanding or collapsing the overlay still sticks per browser.",
@@ -92,6 +96,6 @@
     "settings.loading": "Loading settings…",
     "settings.load_failed": "Could not load settings: {message}"
   };
-  window.ssI18n = window.ssI18n || {};
-  window.ssI18n.en = bundle;
+  window.streamseekerI18n = window.streamseekerI18n || {};
+  window.streamseekerI18n.en = bundle;
 })();

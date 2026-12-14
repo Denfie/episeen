@@ -1,14 +1,15 @@
 // Shared helpers for the stream content scripts.
 //
-// Renders a single fixed bottom-right overlay per page with:
-//   - Series title + current Season/Episode context
-//   - Favorite / Library / Downloaded state
-//   - "★ Favorit" toggle button
-//   - "⬇ Download" button that opens a modal with the usual scope choices
-//     (just this episode / the whole season / everything / whole series).
+// On pages of the 2026 platform layout (aniworld.to) the controls are
+// embedded into the page itself:
+//   - two extra round tiles in the site's action row (.series-tiles):
+//     favorite toggle and "add to collection" (opens the scope modal)
+//   - a status card styled like the site's own cards
+// Pages without that row (s.to, future layout changes) get the floating
+// bottom-right overlay instead, so the controls never disappear.
 //
-// Per-stream scripts only provide URL parsing + title extraction and call
-// window.ssBadges.runSeriesScript({...}).
+// Per-stream scripts only provide the stream name + URL segment and call
+// window.streamseekerBadges.runSeriesScript({...}).
 
 (function () {
   const iconUrl = (name) => chrome.runtime.getURL(`icons/svg/${name}.svg`);
@@ -16,7 +17,11 @@
   const svgCache = new Map();
   async function fetchSvg(name) {
     if (svgCache.has(name)) return svgCache.get(name);
-    const promise = fetch(iconUrl(name)).then((r) => r.text());
+    const promise = chrome.runtime.sendMessage({ type: "streamseeker:svg", name })
+      .then((response) => {
+        if (!response || !response.svg) throw new Error(`icon ${name} missing`);
+        return response.svg;
+      });
     svgCache.set(name, promise);
     return promise;
   }
@@ -46,7 +51,7 @@
 
   async function makeIconButton({ icon, label, title, cls = "", onClick }) {
     const btn = el("button", {
-      class: `ss-btn ${cls}`.trim(),
+      class: `streamseeker-btn ${cls}`.trim(),
       title: title || "",
       type: "button",
       on: { click: onClick ? (ev) => { ev.preventDefault(); ev.stopPropagation(); onClick(ev, btn); } : undefined },
@@ -62,7 +67,7 @@
 
   function toast(message, { error = false } = {}) {
     const node = el("div", {
-      class: `ss-toast ${error ? "ss-toast--error" : ""}`.trim(),
+      class: `streamseeker-toast ${error ? "streamseeker-toast--error" : ""}`.trim(),
       text: message,
     });
     document.body.appendChild(node);
@@ -84,17 +89,337 @@
   }
 
   function downloadStatusClass(agg) {
-    if (agg.failed > 0) return "ss-btn--danger";
-    if (agg.queued > 0) return "ss-btn--warn";
-    if (agg.total > 0 && agg.downloaded >= agg.total) return "ss-btn--success";
+    if (agg.failed > 0) return "streamseeker-btn--danger";
+    if (agg.queued > 0) return "streamseeker-btn--warn";
+    if (agg.total > 0 && agg.downloaded >= agg.total) return "streamseeker-btn--success";
     return "";
+  }
+
+  // ----- Page parsing ---------------------------------------------------
+
+  // aniworld.to and s.to share one URL scheme:
+  //   /<segment>/<slug>[/staffel-N[/episode-M]]
+  // Season 0 holds movies/specials. The pre-2026 "/<segment>/stream/<slug>"
+  // form and old movie URLs ("/filme/film-N") are accepted for deep links.
+  function parsePlatformLocation(segment) {
+    const path = location.pathname;
+    const m = path.match(new RegExp(`^/${segment}/(?:stream/)?([^/]+)`));
+    if (!m) return null;
+    const num = (re) => {
+      const hit = path.match(re);
+      return hit ? parseInt(hit[1], 10) : null;
+    };
+    return {
+      slug: m[1],
+      season: num(/\/staffel-(\d+)/),
+      episode: num(/\/episode-(\d+)/),
+      isMovie: /\/filme\/film-\d+/.test(path),
+    };
+  }
+
+  // Series title, not the episode title: on episode pages the <h1> is the
+  // episode name, the series name sits in the info card.
+  function findPlatformTitle() {
+    for (const sel of [".series-info-card__title", ".series-hero__title", ".series-title h1", "h1"]) {
+      const node = document.querySelector(sel);
+      const text = node && node.textContent.trim();
+      if (text) return text;
+    }
+    return "(Serie)";
+  }
+
+  function seasonLabel(season) {
+    return season === 0 ? "Filme" : `Staffel ${season}`;
+  }
+
+  function positionLabel(info) {
+    if (info.season == null) return null;
+    const ep = info.episode ? ` · E${info.episode}` : "";
+    return info.season === 0 ? `Filme${ep}` : `S${info.season}${ep}`;
   }
 
   // ----- Overlay ------------------------------------------------------
 
   function removeOverlay() {
-    for (const node of document.querySelectorAll(".ss-overlay, .ss-modal-backdrop")) {
+    for (const node of document.querySelectorAll(".streamseeker-overlay, .streamseeker-native, .streamseeker-modal-backdrop")) {
       node.remove();
+    }
+  }
+
+  async function toggleFavorite(options, info, state) {
+    const key = `${options.stream}::${info.slug}`;
+    try {
+      if (state.favorite) await window.streamseekerApi.favoritesRemove(key);
+      else await window.streamseekerApi.favoritesAdd(options.stream, info.slug);
+      state.favorite = !state.favorite;
+      toast(state.favorite ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt");
+      await refresh(options, info);
+    } catch (err) {
+      toast(String(err), { error: true });
+    }
+  }
+
+  function addLabel(options) {
+    return options.isMovie ? "Film zur Sammlung hinzufügen…" : "Zur Sammlung hinzufügen…";
+  }
+
+  // ----- Native integration ---------------------------------------------
+
+  // Adds our controls with the site's own classes, in this order:
+  // - aniworld: tiles in every .series-tiles row (one per breakpoint,
+  //   hidden ones stay hidden) and a status card below the sidebar's
+  //   season/episode card, elsewhere after the tile row's container
+  // - s.to episode page (no tile row): status card with a favorite button
+  //   below the sidebar's season/episode box
+  // - s.to series page: glass buttons next to the header's trailer button
+  //   and the status card at the end of the header column
+  // Returns false when none of these exist, so the caller falls back to
+  // the overlay.
+  function renderNative(options, info, state, title) {
+    const agg = aggregateSeasons(state);
+    const status = downloadStatusClass(agg).replace("streamseeker-btn--", "");
+    const favorite = {
+      icon: state.favorite ? "streamseeker-star-solid" : "streamseeker-star-regular",
+      label: "Favorit",
+      title: state.favorite ? "Aus Favoriten entfernen" : "Als Favorit merken",
+      active: state.favorite,
+      onClick: () => toggleFavorite(options, info, state),
+    };
+    const save = {
+      icon: "streamseeker-download-solid",
+      label: "Sichern",
+      title: "Lokal sichern",
+      dot: status,
+      onClick: () => openDownloadModal(options, info, state, title),
+    };
+    const card = (withFavorite) =>
+      buildStatusCard(options, info, state, agg, title, withFavorite ? favorite : null);
+
+    const rows = [...document.querySelectorAll(".series-tiles")];
+    if (rows.length) {
+      for (const row of rows) {
+        row.appendChild(makeTile(favorite));
+        row.appendChild(makeTile(save));
+        const host = row.closest(".series-cta") || row;
+        const side = host.closest(".episode-layout__side");
+        const navCard = side && side.querySelector("#season-nav, #episode-nav");
+        const anchor = (navCard && navCard.parentElement) || host;
+        anchor.insertAdjacentElement("afterend", card(false));
+      }
+      return true;
+    }
+
+    const sideNav = [...document.querySelectorAll("#season-nav, #episode-nav")]
+      .find((nav) => nav.offsetParent !== null && nav.closest(".col-md-4, .col-lg-3"));
+    if (sideNav) {
+      sideNav.parentElement.insertAdjacentElement("afterend", card(true));
+      return true;
+    }
+
+    const heading = document.querySelector("h1");
+    const header = heading && heading.parentElement;
+    if (header && header.querySelector(".series-description")) {
+      const trailer = header.querySelector(":scope > .btn.float-end");
+      const buttons = [makeHeaderButton(save), makeHeaderButton(favorite)];
+      if (trailer) for (const btn of buttons) trailer.insertAdjacentElement("afterend", btn);
+      else for (const btn of buttons) header.prepend(btn);
+      const headerCard = card(false);
+      headerCard.classList.add("streamseeker-card--header");
+      header.appendChild(headerCard);
+      return true;
+    }
+    return false;
+  }
+
+  // Glass button like the site's header buttons (e.g. "Trailer").
+  function makeHeaderButton({ icon, label, title, active = false, dot = "", onClick }) {
+    const btn = el("button", {
+      class: `btn btn-glass btn-compact float-end streamseeker-native streamseeker-head-btn${active ? " is-active" : ""}`,
+      type: "button",
+      "data-tip": title,
+      "aria-label": title,
+      "aria-pressed": String(active),
+      on: { click: (ev) => { ev.preventDefault(); onClick(); } },
+    });
+    const iconHolder = el("span", { class: "streamseeker-head-btn__icon", "aria-hidden": "true" });
+    btn.appendChild(iconHolder);
+    btn.appendChild(el("span", { text: label }));
+    if (dot) btn.appendChild(el("span", { class: `streamseeker-tile__dot streamseeker-tile__dot--${dot}` }));
+    injectSvg(iconHolder, icon);
+    return btn;
+  }
+
+  // Per-episode status as stored by the daemon ("downloaded", "queued",
+  // "failed", "skipped") or null.
+  function episodeStatus(state, season, episode) {
+    const s = ((state && state.seasons) || {})[String(season)];
+    return (s && s.episodes && s.episodes[String(episode)]) || null;
+  }
+
+  const EPISODE_STATUS = {
+    downloaded: { text: "Gesammelt", icon: "streamseeker-status-done" },
+    queued: { text: "Geplant", icon: "streamseeker-status-queued" },
+    failed: { text: "Problem", icon: "streamseeker-status-failed" },
+    skipped: { text: "Übersprungen", icon: "streamseeker-status-skipped" },
+  };
+
+  function makeStatusPill(status) {
+    const meta = EPISODE_STATUS[status];
+    if (!meta) return el("span", { class: "streamseeker-pill", text: "Noch nicht gesammelt" });
+    const pill = el("span", { class: `streamseeker-pill streamseeker-pill--${status}` });
+    const icon = el("span", { class: "streamseeker-pill__icon", "aria-hidden": "true" });
+    injectSvg(icon, meta.icon);
+    pill.appendChild(icon);
+    pill.appendChild(el("span", { text: meta.text }));
+    return pill;
+  }
+
+  function makeTile({ icon, label, title, active = false, dot = "", onClick }) {
+    const tile = el("a", {
+      class: `series-tile streamseeker-native streamseeker-tile${active ? " is-active" : ""}`,
+      href: "#",
+      role: "button",
+      // data-tip: the site renders its own tooltip for it (like its tiles).
+      "data-tip": title,
+      "aria-label": title,
+      "aria-pressed": String(active),
+      on: { click: (ev) => { ev.preventDefault(); ev.stopPropagation(); onClick(); } },
+    });
+    const iconHolder = el("span", { class: "series-tile__icon" });
+    tile.appendChild(iconHolder);
+    tile.appendChild(el("span", { class: "series-tile__label", text: label }));
+    if (dot) tile.appendChild(el("span", { class: `streamseeker-tile__dot streamseeker-tile__dot--${dot}` }));
+    injectSvg(iconHolder, icon);
+    return tile;
+  }
+
+  // Status card, built like the site's rating card: title and subline on
+  // the left, square icon buttons (rating-card__btn) on the right, a muted
+  // hint link at the bottom. Reuses the site's classes so it looks like part
+  // of the page; the streamseeker-* classes add layout and serve as fallback styling.
+  // favorite: when set ({icon, title, active, onClick}), the collection row
+  // gets a favorite button too (pages without their own favorite control).
+  function buildStatusCard(options, info, state, agg, title, favorite = null) {
+    const percent = agg.total > 0 ? Math.round((agg.downloaded / agg.total) * 100) : 0;
+    const onEpisode = info.season != null && info.episode != null;
+    const openModal = () => openDownloadModal(options, info, state, title);
+
+    const iconButton = (icon, label, onClick, active = false) => {
+      const btn = el("button", {
+        class: `rating-card__btn streamseeker-card__btn${active ? " is-active" : ""}`,
+        type: "button",
+        "data-tip": label,
+        "aria-label": label,
+        on: { click: onClick },
+      });
+      injectSvg(btn, icon);
+      return btn;
+    };
+
+    const row = (heading, sub, buttons = []) => el("div", { class: "streamseeker-card__row" }, [
+      el("div", { class: "rating-card__head streamseeker-card__text" }, [
+        el("span", { class: "rating-card__question streamseeker-card__label", text: heading }),
+        sub,
+      ]),
+      buttons.length ? el("div", { class: "rating-card__actions streamseeker-card__actions" }, buttons) : null,
+    ]);
+
+    const parts = [];
+    if (onEpisode) {
+      const current = episodeStatus(state, info.season, info.episode);
+      parts.push(row(
+        `Diese Folge · ${positionLabel(info)}`,
+        makeStatusPill(current),
+        [iconButton("streamseeker-download-solid",
+          current ? "Diese Folge erneut sichern…" : "Diese Folge sichern…", openModal)],
+      ));
+      parts.push(el("div", { class: "streamseeker-card__divider" }));
+    }
+
+    const details = [agg.total > 0 ? `${agg.downloaded} von ${agg.total} Folgen` : collectionLabel(agg)];
+    if (state.favorite) details.push("Favorit");
+    if (agg.queued > 0) details.push(`${agg.queued} geplant`);
+    if (agg.failed > 0) details.push(`${agg.failed} Problem${agg.failed === 1 ? "" : "e"}`);
+    parts.push(row(
+      "Lokale Sammlung",
+      el("span", { class: "rating-card__count streamseeker-card__count", text: details.join(" · ") }),
+      [
+        favorite ? iconButton(favorite.icon, favorite.title, favorite.onClick, favorite.active) : null,
+        onEpisode ? null : iconButton("streamseeker-download-solid", addLabel(options), openModal),
+      ].filter(Boolean),
+    ));
+    if (agg.total > 0) {
+      parts.push(el("div", {
+        class: "streamseeker-card__bar",
+        role: "progressbar",
+        "aria-valuemin": "0",
+        "aria-valuemax": "100",
+        "aria-valuenow": String(percent),
+        "aria-label": "Fortschritt der lokalen Sammlung",
+      }, [el("span", { style: { width: `${percent}%` } })]));
+    }
+    parts.push(el("button", {
+      class: "rating-card__hint streamseeker-card__hint",
+      type: "button",
+      text: onEpisode ? "Andere Folgen oder ganze Staffel sichern…" : addLabel(options),
+      on: { click: () => openDownloadModal(options, { ...info, episode: null }, state, title) },
+    }));
+
+    return el("section", { class: "rating-card streamseeker-native streamseeker-card", "aria-label": "Lokale Sammlung (StreamSeeker)" }, parts);
+  }
+
+  // ----- Episode table column ---------------------------------------------
+
+  // Episode tables (rows are <tr onclick="window.location='…/episode-N'">)
+  // get a last "Sammlung" column: status of that episode plus a button that
+  // opens the modal preset to exactly this episode.
+  function decorateEpisodeRows(options, info, state, title) {
+    const currentSeason = location.pathname.match(/\/staffel-(\d+)/);
+    const tables = new Set();
+    for (const row of document.querySelectorAll('tr[onclick*="/episode-"]')) {
+      const onclick = row.getAttribute("onclick") || "";
+      const epMatch = onclick.match(/\/episode-(\d+)/);
+      const seasonMatch = onclick.match(/\/staffel-(\d+)\//) || currentSeason;
+      if (!epMatch || !seasonMatch) continue;
+      const season = parseInt(seasonMatch[1], 10);
+      const episode = parseInt(epMatch[1], 10);
+      const status = episodeStatus(state, season, episode);
+
+      const button = el("button", {
+        class: "btn btn-glass streamseeker-row-btn",
+        type: "button",
+        "data-tip": `${seasonLabel(season)}, Folge ${episode} sichern`,
+        "aria-label": `${seasonLabel(season)}, Folge ${episode} sichern`,
+        on: {
+          click: (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();  // the row itself navigates on click
+            openDownloadModal(options, { ...info, season, episode }, state, title);
+          },
+        },
+      });
+      injectSvg(button, "streamseeker-download-solid");
+
+      const cell = el("td", { class: "streamseeker-native streamseeker-ep-cell" }, [
+        status ? makeStatusPill(status) : null,
+        button,
+      ]);
+      cell.addEventListener("click", (ev) => ev.stopPropagation());
+      row.appendChild(cell);
+      const table = row.closest("table");
+      if (table) tables.add(table);
+    }
+
+    // Matching header cell so the column lines up with the site's headers.
+    for (const table of tables) {
+      const headRow = table.querySelector("thead tr");
+      if (!headRow) continue;
+      const siteTh = headRow.querySelector("th:last-child");
+      headRow.appendChild(el("th", {
+        class: `streamseeker-native streamseeker-ep-head ${siteTh ? siteTh.className : ""}`.trim(),
+        scope: "col",
+        text: "Sammlung",
+      }));
     }
   }
 
@@ -137,7 +462,7 @@
   // a page reload — no Chrome extension restart needed.
   async function refreshOverlayDefault() {
     try {
-      const settings = await window.ssApi.settingsGet();
+      const settings = await window.streamseekerApi.settingsGet();
       const value = !!(settings && settings.config &&
                        settings.config.overlay_collapsed_default);
       localStorage.setItem(DEFAULT_STORAGE_KEY, value ? "1" : "0");
@@ -146,28 +471,33 @@
 
   async function renderOverlay(options, info, state, title) {
     removeOverlay();
+    // Colour host-page season/episode links based on collection state and
+    // add the "Sammlung" column to episode tables.
+    applyLinkColouring(options, state);
+    decorateEpisodeRows(options, info, state, title);
+    if (renderNative(options, info, state, title)) return;
+
     const agg = aggregateSeasons(state);
-    const key = `${options.stream}::${info.slug}`;
     const collapsed = isCollapsed();
 
     const overlay = el("div", {
-      class: `ss-overlay ${collapsed ? "ss-overlay--minimized" : ""}`.trim(),
+      class: `streamseeker-overlay ${collapsed ? "streamseeker-overlay--minimized" : ""}`.trim(),
     });
     if (collapsed) {
       overlay.title = "Klicken zum Öffnen";
       overlay.addEventListener("click", (ev) => {
-        if (ev.target.closest(".ss-overlay__toggle")) return;
+        if (ev.target.closest(".streamseeker-overlay__toggle")) return;
         setCollapsed(false);
         renderOverlay(options, info, state, title);
       });
     }
 
     // Title row with collapse/expand toggle + colored status dot
-    const dotCls = downloadStatusClass(agg).replace("ss-btn--", "ss-overlay__pill-dot--");
-    const dot = el("span", { class: `ss-overlay__pill-dot ${dotCls}`.trim() });
-    const titleNode = el("div", { class: "ss-overlay__title", text: title });
+    const dotCls = downloadStatusClass(agg).replace("streamseeker-btn--", "streamseeker-overlay__pill-dot--");
+    const dot = el("span", { class: `streamseeker-overlay__pill-dot ${dotCls}`.trim() });
+    const titleNode = el("div", { class: "streamseeker-overlay__title", text: title });
     const toggle = el("button", {
-      class: "ss-overlay__toggle",
+      class: "streamseeker-overlay__toggle",
       title: collapsed ? "Öffnen" : "Einklappen",
       type: "button",
       html: collapsed ? "+" : "−",
@@ -177,16 +507,14 @@
       setCollapsed(!collapsed);
       renderOverlay(options, info, state, title);
     });
-    const titleRow = el("div", { class: "ss-overlay__row" }, [dot, titleNode, toggle]);
+    const titleRow = el("div", { class: "streamseeker-overlay__row" }, [dot, titleNode, toggle]);
 
     // Meta row — subtle tracking-style info: stream, season/episode context,
     // collection progress. Download-specific wording stays out of here.
-    const metaRow = el("div", { class: "ss-overlay__meta" });
+    const metaRow = el("div", { class: "streamseeker-overlay__meta" });
     metaRow.appendChild(el("span", { html: `<strong>${options.stream}</strong>` }));
-    if (info.season) {
-      const epPart = info.episode ? ` · E${info.episode}` : "";
-      metaRow.appendChild(el("span", { text: `S${info.season}${epPart}` }));
-    }
+    const position = positionLabel(info);
+    if (position) metaRow.appendChild(el("span", { text: position }));
     metaRow.appendChild(el("span", { text: collectionLabel(agg) }));
     if (state.library) metaRow.appendChild(el("span", { text: "📚 in Sammlung" }));
     if (state.favorite) metaRow.appendChild(el("span", { text: "⭐ Favorit" }));
@@ -198,39 +526,24 @@
       title: state.favorite
         ? "Von meinen Favoriten entfernen"
         : "Zu meinen Favoriten hinzufügen",
-      cls: state.favorite ? "ss-btn--primary ss-btn--active" : "ss-btn--primary",
-      onClick: async () => {
-        try {
-          if (state.favorite) await window.ssApi.favoritesRemove(key);
-          else await window.ssApi.favoritesAdd(options.stream, info.slug);
-          state.favorite = !state.favorite;
-          toast(state.favorite ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt");
-          await refresh(options, info);
-        } catch (err) {
-          toast(String(err), { error: true });
-        }
-      },
+      cls: state.favorite ? "streamseeker-btn--primary streamseeker-btn--active" : "streamseeker-btn--primary",
+      onClick: () => toggleFavorite(options, info, state),
     });
 
     // Discreet kebab menu — advanced actions (incl. download) live here.
     const kebab = makeKebab([
       {
-        label: options.isMovie
-          ? "Film zur Sammlung hinzufügen…"
-          : "Zur Sammlung hinzufügen…",
+        label: addLabel(options),
         onClick: () => openDownloadModal(options, info, state, title),
       },
     ]);
 
-    const actionsRow = el("div", { class: "ss-overlay__actions" }, [favBtn, kebab]);
+    const actionsRow = el("div", { class: "streamseeker-overlay__actions" }, [favBtn, kebab]);
     overlay.appendChild(titleRow);
     overlay.appendChild(metaRow);
     overlay.appendChild(actionsRow);
 
     document.body.appendChild(overlay);
-
-    // Colour host-page season/episode links based on collection state.
-    applyLinkColouring(options, state);
   }
 
   function collectionLabel(agg) {
@@ -243,15 +556,15 @@
   }
 
   function makeKebab(items) {
-    const wrap = el("div", { class: "ss-kebab" });
+    const wrap = el("div", { class: "streamseeker-kebab" });
     const btn = el("button", {
-      class: "ss-kebab__btn",
+      class: "streamseeker-kebab__btn",
       type: "button",
       title: "Weitere Optionen",
       html: "⋮",
     });
 
-    const menu = el("div", { class: "ss-kebab__menu" });
+    const menu = el("div", { class: "streamseeker-kebab__menu" });
     for (const item of items) {
       const opt = el("button", { type: "button", text: item.label });
       opt.addEventListener("click", (ev) => {
@@ -289,8 +602,8 @@
 
   function applyLinkColouring(options, state) {
     // Clean any previous state first
-    for (const a of document.querySelectorAll("a[data-ss-state]")) {
-      a.removeAttribute("data-ss-state");
+    for (const a of document.querySelectorAll("a[data-streamseeker-state]")) {
+      a.removeAttribute("data-streamseeker-state");
     }
 
     const seasons = (state && state.seasons) || {};
@@ -302,11 +615,13 @@
       const href = link.getAttribute("href") || "";
       if (href.includes("/episode-")) continue;
       if (isActiveLink(link)) continue;
+      // Breadcrumbs show where the user is, not collection state.
+      if (link.closest('.breadcrumb, nav[aria-label*="readcrumb" i]')) continue;
       const m = href.match(/\/staffel-(\d+)\/?(?:[?#]|$)/);
       if (!m) continue;
       const s = seasons[m[1]];
       const kind = classifySeasonLink(s);
-      if (kind) link.setAttribute("data-ss-state", kind);
+      if (kind) link.setAttribute("data-streamseeker-state", kind);
     }
 
     // Episode anchors: instead of tinting the anchor (which on aniworld
@@ -316,7 +631,7 @@
     // (episode title etc.) stays untouched.
     //
     // Clean previous wraps first so refresh doesn't stack spans.
-    for (const badge of document.querySelectorAll(".ss-ep-badge")) {
+    for (const badge of document.querySelectorAll(".streamseeker-ep-badge")) {
       const parent = badge.parentNode;
       while (badge.firstChild) parent.insertBefore(badge.firstChild, badge);
       parent.removeChild(badge);
@@ -351,7 +666,7 @@
         // nesting a second box inside.
         const fullText = (link.textContent || "").trim();
         if (LABEL_RE.test(fullText)) {
-          link.setAttribute("data-ss-state", epStatus);
+          link.setAttribute("data-streamseeker-state", epStatus);
           continue;
         }
 
@@ -364,8 +679,8 @@
           if (!text) continue;
           if (LABEL_RE.test(text)) {
             const badge = document.createElement("span");
-            badge.className = "ss-ep-badge";
-            badge.setAttribute("data-ss-state", epStatus);
+            badge.className = "streamseeker-ep-badge";
+            badge.setAttribute("data-streamseeker-state", epStatus);
             node.parentNode.insertBefore(badge, node);
             badge.appendChild(node);
             break;
@@ -373,43 +688,8 @@
         }
       }
 
-      // s.to (2026+ layout) no longer wraps episode rows in an anchor —
-      // rows are <tr class="episode-row" onclick="window.location='…'">.
-      // Pick them up via the onclick attribute and tint only the
-      // episode-number cell so title/hoster columns stay untouched.
-      for (const row of document.querySelectorAll('[onclick*="/episode-"]')) {
-        const onclick = row.getAttribute("onclick") || "";
-        const m = onclick.match(/\/episode-(\d+)/);
-        if (!m) continue;
-        const seasonMatch = onclick.match(/\/staffel-(\d+)\//);
-        const seasonKey = (seasonMatch && seasonMatch[1]) || currentSeasonKey;
-        if (!seasonKey) continue;
-        const s = seasons[seasonKey] || { episodes: {} };
-        const epStatus = (s.episodes || {})[m[1]];
-        if (!epStatus) continue;
-
-        // Preferred tint target: the dedicated number cell if the site
-        // provides one; otherwise the first <th> or <td> of the row.
-        const numCell =
-          row.querySelector(".episode-number-cell") ||
-          row.querySelector("th, td");
-        if (!numCell) continue;
-
-        const walker = document.createTreeWalker(numCell, NodeFilter.SHOW_TEXT);
-        let node;
-        while ((node = walker.nextNode())) {
-          const text = node.textContent.trim();
-          if (!text) continue;
-          if (LABEL_RE.test(text)) {
-            const badge = document.createElement("span");
-            badge.className = "ss-ep-badge";
-            badge.setAttribute("data-ss-state", epStatus);
-            node.parentNode.insertBefore(badge, node);
-            badge.appendChild(node);
-            break;
-          }
-        }
-      }
+      // Clickable table rows (<tr onclick="window.location='…'">) are not
+      // tinted here: decorateEpisodeRows() gives them a status column.
     }
   }
 
@@ -418,8 +698,9 @@
     // Anchor points at the page the user is already on — let the site's
     // own active styling show through.
     if (link.pathname && link.pathname === location.pathname) return true;
-    if (link.matches(".active, .current, [aria-current]")) return true;
-    return !!link.closest(".active, .current, [aria-current]");
+    const ACTIVE = ".active, .current, .is-current, [aria-current]";
+    if (link.matches(ACTIVE)) return true;
+    return !!link.closest(ACTIVE);
   }
 
   function classifySeasonLink(s) {
@@ -436,7 +717,7 @@
 
   async function refresh(options, info) {
     try {
-      const fresh = await window.ssApi.libraryState(options.stream, info.slug);
+      const fresh = await window.streamseekerApi.libraryState(options.stream, info.slug);
       if (options.decorateState) options.decorateState(fresh, info);
       const title = options.findTitle ? options.findTitle() : info.slug;
       await renderOverlay(options, info, fresh, title);
@@ -457,13 +738,26 @@
   ];
 
   async function openDownloadModal(options, info, _state, title) {
-    const api = window.ssApi;
-    const backdrop = el("div", { class: "ss-modal-backdrop" });
-    const modal = el("div", { class: "ss-modal" });
+    const api = window.streamseekerApi;
+    const backdrop = el("div", { class: "streamseeker-modal-backdrop" });
+    const modal = el("div", { class: "streamseeker-modal" });
     backdrop.appendChild(modal);
     backdrop.addEventListener("click", (ev) => {
       if (ev.target === backdrop) backdrop.remove();
     });
+    const onKey = (ev) => {
+      if (ev.key !== "Escape") return;
+      backdrop.remove();
+    };
+    document.addEventListener("keydown", onKey);
+    // Drop the key handler whenever the dialog leaves the page.
+    new MutationObserver((_, observer) => {
+      if (backdrop.isConnected) return;
+      document.removeEventListener("keydown", onKey);
+      observer.disconnect();
+    }).observe(document.body, { childList: true });
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
 
     modal.appendChild(el("h2", { text: title }));
 
@@ -471,7 +765,7 @@
       modal.appendChild(el("p", { class: "subtle", text: "Was soll passieren?" }));
       const movieState = { intent: "download" };
       modal.appendChild(buildIntentToggle(movieState, () => {}));
-      const submit = el("button", { class: "ss-btn ss-btn--primary", text: "Hinzufügen", type: "button" });
+      const submit = el("button", { class: "btn btn-primary streamseeker-btn streamseeker-btn--primary", text: "Hinzufügen", type: "button" });
       submit.addEventListener("click", async () => {
         backdrop.remove();
         const payload = {
@@ -489,8 +783,8 @@
           refresh(options, info);
         } catch (err) { toast(String(err), { error: true }); }
       });
-      modal.appendChild(el("div", { class: "ss-modal__footer" }, [
-        el("button", { class: "ss-btn", text: "Abbrechen", type: "button",
+      modal.appendChild(el("div", { class: "streamseeker-modal__footer" }, [
+        el("button", { class: "btn btn-glass streamseeker-btn", text: "Abbrechen", type: "button",
           onClick: () => backdrop.remove() }),
         submit,
       ]));
@@ -516,8 +810,8 @@
       modal.innerHTML = "";
       modal.appendChild(el("h2", { text: title }));
       modal.appendChild(el("p", { class: "subtle", text: `Konnte Struktur nicht laden: ${err.message}` }));
-      modal.appendChild(el("div", { class: "ss-modal__footer" }, [
-        el("button", { class: "ss-btn", text: "Schließen", type: "button",
+      modal.appendChild(el("div", { class: "streamseeker-modal__footer" }, [
+        el("button", { class: "btn btn-glass streamseeker-btn", text: "Schließen", type: "button",
           onClick: () => backdrop.remove() }),
       ]));
       return;
@@ -525,7 +819,7 @@
 
     modal.innerHTML = "";
     modal.appendChild(el("h2", { text: title }));
-    modal.appendChild(el("p", { class: "subtle", text: `Umfang wählen — ${options.stream}` }));
+    modal.appendChild(el("p", { class: "subtle", text: "Was soll in deine lokale Sammlung?" }));
 
     const seasons = structure.seasons || [];
     const languages = structure.languages || {};
@@ -534,9 +828,9 @@
     // State
     const state = {
       intent: "download",  // or "mark"
-      mode: info.season && info.episode ? "single"
-        : info.season ? "season" : "all",
-      season: info.season || (seasons[0] || 0),
+      mode: info.season != null && info.episode ? "single"
+        : info.season != null ? "season" : "all",
+      season: info.season != null ? info.season : (seasons.find((s) => s > 0) ?? seasons[0] ?? 0),
       episode: info.episode || 0,
       language: firstKey(languages, "de") || firstKey(languages),
       provider: firstKey(providers, "voe") || firstKey(providers),
@@ -545,10 +839,10 @@
 
     modal.appendChild(buildIntentToggle(state, () => updateFields()));
 
-    const modeList = el("div", { class: "ss-modal__modes" });
+    const modeList = el("div", { class: "streamseeker-modal__modes" });
     for (const mode of MODE_SERIES) {
-      const row = el("label", { class: "ss-modal__mode" }, [
-        el("input", { type: "radio", name: "ss-mode", value: mode.key,
+      const row = el("label", { class: "streamseeker-modal__mode" }, [
+        el("input", { type: "radio", name: "streamseeker-mode", value: mode.key,
           onChange: () => { state.mode = mode.key; updateFields(); } }),
         el("div", {}, [
           el("strong", { text: mode.label }),
@@ -561,14 +855,14 @@
     modal.appendChild(modeList);
 
     // Season + episode fields
-    const seasonField = buildSelect("Staffel", seasons.map((s) => [s, `Staffel ${s}`]), state.season);
+    const seasonField = buildSelect("Staffel", seasons.map((s) => [s, seasonLabel(s)]), state.season);
     const episodeField = buildSelect("Episode", [], state.episode);
     const languageField = buildSelect("Sprache",
       Object.entries(languages).map(([k, v]) => [k, v.title || k]), state.language);
     const providerField = buildSelect("Provider",
       Object.entries(providers).map(([k, v]) => [k, v.title || k]), state.provider);
 
-    const fields = el("div", { class: "ss-modal__fields" }, [
+    const fields = el("div", { class: "streamseeker-modal__fields" }, [
       seasonField.wrapper, episodeField.wrapper,
       languageField.wrapper, providerField.wrapper,
     ]);
@@ -604,7 +898,7 @@
       }
     }
 
-    const submit = el("button", { class: "ss-btn ss-btn--primary", text: "Zur Sammlung hinzufügen", type: "button" });
+    const submit = el("button", { class: "btn btn-primary streamseeker-btn streamseeker-btn--primary", text: "Zur Sammlung hinzufügen", type: "button" });
 
     function updateFields() {
       const mode = MODE_SERIES.find((m) => m.key === state.mode);
@@ -658,15 +952,15 @@
       }
     });
 
-    modal.appendChild(el("div", { class: "ss-modal__footer" }, [
-      el("button", { class: "ss-btn", text: "Abbrechen", type: "button",
+    modal.appendChild(el("div", { class: "streamseeker-modal__footer" }, [
+      el("button", { class: "btn btn-glass streamseeker-btn", text: "Abbrechen", type: "button",
         onClick: () => backdrop.remove() }),
       submit,
     ]));
   }
 
   function buildIntentToggle(stateLike, onChange) {
-    const toggle = el("div", { class: "ss-modal__intent" });
+    const toggle = el("div", { class: "streamseeker-modal__intent" });
     const options = [
       { key: "download", label: "⬇ Herunterladen", detail: "Download starten" },
       { key: "mark", label: "✓ Bestand markieren", detail: "Schon vorhanden, nicht laden" },
@@ -674,14 +968,14 @@
     for (const opt of options) {
       const btn = el("button", {
         type: "button",
-        class: `ss-modal__intent-btn ${stateLike.intent === opt.key ? "is-active" : ""}`.trim(),
+        class: `streamseeker-modal__intent-btn ${stateLike.intent === opt.key ? "is-active" : ""}`.trim(),
       }, [
         el("strong", { text: opt.label }),
         el("span", { class: "subtle", text: opt.detail }),
       ]);
       btn.addEventListener("click", () => {
         stateLike.intent = opt.key;
-        toggle.querySelectorAll(".ss-modal__intent-btn").forEach((b) => b.classList.remove("is-active"));
+        toggle.querySelectorAll(".streamseeker-modal__intent-btn").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
         onChange();
       });
@@ -701,8 +995,8 @@
   }
 
   function buildSelect(label, options, initial) {
-    const select = el("select", { class: "ss-modal__select" });
-    const wrapper = el("label", { class: "ss-modal__field" }, [
+    const select = el("select", { class: "streamseeker-modal__select" });
+    const wrapper = el("label", { class: "streamseeker-modal__field" }, [
       el("span", { class: "subtle", text: label }),
       select,
     ]);
@@ -722,11 +1016,18 @@
 
   // ----- Main runner --------------------------------------------------
 
-  async function runSeriesScript(options) {
+  // options: { stream, segment } plus optional overrides parseLocation(),
+  // findTitle() and decorateState(state, info).
+  async function runSeriesScript(streamOptions) {
+    const options = {
+      parseLocation: () => parsePlatformLocation(streamOptions.segment),
+      findTitle: findPlatformTitle,
+      ...streamOptions,
+    };
     const info = options.parseLocation();
     if (!info || !info.slug) return;
 
-    const alive = await window.ssApi.isDaemonAlive();
+    const alive = await window.streamseekerApi.isDaemonAlive();
     if (!alive) {
       toast("StreamSeeker-Daemon nicht erreichbar", { error: true });
       return;
@@ -735,7 +1036,7 @@
     // Pull the daemon's overlay-default-collapsed setting in parallel with
     // libraryState — small payload, runs once per page load.
     const [stateResult] = await Promise.all([
-      window.ssApi.libraryState(options.stream, info.slug)
+      window.streamseekerApi.libraryState(options.stream, info.slug)
         .catch((err) => { console.warn("[streamseeker] libraryState failed", err); return null; }),
       refreshOverlayDefault(),
     ]);
@@ -750,14 +1051,23 @@
     const title = options.findTitle ? options.findTitle() : info.slug;
     await renderOverlay(options, info, state, title);
 
+    // Episode totals grow while a show airs. Ask the daemon to re-check this
+    // series (it skips entries checked within the last hours) and re-render
+    // when something changed.
+    if (state.library) {
+      window.streamseekerApi.libraryCheck(options.stream, info.slug)
+        .then((res) => { if (res && res.checked) return refresh(options, info); })
+        .catch(() => { /* older daemon without the endpoint */ });
+    }
+
     // Live updates — only re-render if something about this series actually changed
     const signatureOf = (s) =>
       JSON.stringify({ fav: s.favorite, lib: s.library, seasons: s.seasons || {} });
     let lastSignature = signatureOf(state);
 
-    window.ssApi.subscribeStatus(async () => {
+    window.streamseekerApi.subscribeStatus(async () => {
       try {
-        const fresh = await window.ssApi.libraryState(options.stream, info.slug);
+        const fresh = await window.streamseekerApi.libraryState(options.stream, info.slug);
         const nextSig = signatureOf(fresh);
         if (nextSig === lastSignature) return;
         lastSignature = nextSig;
@@ -768,7 +1078,7 @@
     }, () => { /* ignore SSE errors */ });
   }
 
-  window.ssBadges = {
+  window.streamseekerBadges = {
     iconUrl,
     fetchSvg,
     injectSvg,

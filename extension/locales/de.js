@@ -1,5 +1,5 @@
 // German translation bundle. Loaded via plain <script> in popup.html so
-// content scripts and the popup share the same registry on `window.ssI18n`.
+// content scripts and the popup share the same registry on `window.streamseekerI18n`.
 (function () {
   const bundle = {
     "header.tab.updates": "Neu",
@@ -62,6 +62,10 @@
     "settings.section.collection": "Sammlung",
     "settings.section.metadata": "Metadaten",
     "settings.section.language": "Sprache",
+    "settings.section.sites": "Seitenadressen",
+    "settings.label.aniworldto_base_url": "AniWorld-Adresse",
+    "settings.label.sto_base_url": "S.to-Adresse",
+    "settings.sites.hint": "Nur ausfüllen, wenn eine Seite unter ihrer Domain nicht erreichbar ist, z. B. mit einer IP-Adresse wie http://1.2.3.4. Leer lassen für die Standardadresse. Beim Speichern fragt der Browser einmal nach der Berechtigung für diese Adresse.",
     "settings.section.overlay": "Stream-Seiten-Overlay",
     "settings.overlay.collapsed_default": "Standardmäßig zugeklappt",
     "settings.overlay.hint": "Steuert nur den Anfangszustand auf neuen Tabs/Seiten. Wenn du den Overlay manuell auf- oder zuklappst, merkt sich die Extension das pro Browser separat.",
@@ -93,6 +97,6 @@
     "settings.loading": "Lade Einstellungen…",
     "settings.load_failed": "Konnte Einstellungen nicht laden: {message}"
   };
-  window.ssI18n = window.ssI18n || {};
-  window.ssI18n.de = bundle;
+  window.streamseekerI18n = window.streamseekerI18n || {};
+  window.streamseekerI18n.de = bundle;
 })();

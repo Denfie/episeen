@@ -7,6 +7,51 @@ required CLI version via the `minCliVersion` key in `manifest.json`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.1] - 2026-12-14
+
+### Fixed
+
+- Die Extension funktioniert wieder auf AniWorld nach dem Umbau der Seite.
+- Filme und Specials (auf den Seiten jetzt „Staffel 0“) werden erkannt und
+  im Auswahl-Dialog als „Filme“ angeboten.
+- Die Folgenzahl einer Serie wächst mit: Beim Öffnen einer Serie lässt die
+  Extension die Zahl der verfügbaren Folgen auffrischen (höchstens alle
+  6 Stunden pro Serie), statt einen veralteten Stand anzuzeigen.
+
+### Changed
+
+- **Nahtlose Einbindung in AniWorld.** Statt des schwebenden Kastens:
+  - zwei zusätzliche Kacheln „Favorit“ und „Sichern“ in der Aktionsleiste
+    der Seite
+  - eine Karte „Lokale Sammlung“ im Stil der Seiten-Karten; auf der
+    Episodenseite rechts unter Staffeln/Episoden, mit dem Status der
+    geöffneten Folge und dem Fortschritt der Serie
+  - eine Spalte „Sammlung“ in den Episodentabellen mit Status und
+    „Sichern“-Button pro Folge (öffnet den Dialog direkt für diese Folge)
+  - der Sammlungsstatus erscheint als dezenter Strich in den
+    Staffel- und Episoden-Schaltflächen statt als flächige Einfärbung
+- **Nahtlose Einbindung in S.to.** Auf der Serienseite stehen „Sichern“ und
+  „Favorit“ neben dem Trailer-Button, darunter die Karte „Lokale Sammlung“;
+  auf der Episodenseite sitzt die Karte (mit Favoriten-Button) rechts unter
+  Staffeln/Episoden. Die Spalte „Sammlung“ gibt es in beiden Tabellen.
+  Seiten ohne passende Stelle behalten das schwebende Overlay.
+- Tooltips im Stil der Seiten an allen eigenen Buttons; in der Tabelle
+  öffnen sie sich seitlich, damit der Tabellenkopf sie nicht verdeckt.
+- Akzentfarbe folgt der jeweiligen Seite (AniWorld blau, S.to hellblau).
+- Interne Bezeichner (CSS-Klassen, Icons, Nachrichten) tragen den vollen
+  Namen `streamseeker-…`.
+- Auswahl-Dialog, Overlay und Hinweise übernehmen Farben, Schrift und
+  Größen der Seiten; der Dialog schließt jetzt auch mit Esc.
+- Neue Icons im Stil der Seite.
+
+### Added
+
+- **Seitenadressen in den Einstellungen.** Für AniWorld und S.to lässt sich
+  eine alternative Adresse eintragen (z. B. eine IP). Die Extension aktiviert
+  sich dann auch auf dieser Adresse; der Browser fragt beim Speichern einmal
+  nach der Berechtigung. Benötigt eine CLI mit Unterstützung für
+  Seitenadressen.
+
 ## [0.30.3] - 2026-05-20
 
 ### Fixed
@@ -351,7 +396,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stattdessen sind Zeilen `<tr class="episode-row" onclick="window.location='/serie/<slug>/staffel-N/episode-M'">`.
   Das Content-Script iteriert jetzt zusätzlich über
   `[onclick*="/episode-"]`, liest Season+Episode aus dem `onclick`-Attribut
-  und wrappt die Episoden-Nummer in `.ss-ep-badge`. Andere Spalten
+  und wrappt die Episoden-Nummer in `.streamseeker-ep-badge`. Andere Spalten
   (Titel, Hoster, Sprache) bleiben unverändert.
 
 ## [0.13.3] - 2026-04-24
@@ -430,7 +475,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   statt `absolute`, sodass es das Popup immer komplett überdeckt - egal wie
   weit die Sammlung gescrollt ist. Schließt man das Modal via `×`, kehrt
   der Scroll an die ursprüngliche Position zurück. Die darunter liegende
-  Liste ist während der Modal-Anzeige gesperrt (`body.ss-detail-open`).
+  Liste ist während der Modal-Anzeige gesperrt (`body.streamseeker-detail-open`).
 
 ## [0.11.0] - 2026-04-24
 
@@ -588,14 +633,14 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Der Staffel-Selector (`a[href*="/staffel-"]`) matchte auch Episoden-
-  Links wie `/staffel-3/episode-1`, wodurch `data-ss-state` auf allen
+  Links wie `/staffel-3/episode-1`, wodurch `data-streamseeker-state` auf allen
   Episoden-Anchors der Tabelle landete und die alten anchor-tint-CSS-
   Regeln die komplette Zeile einfärbten. Season-Matching ignoriert
   jetzt Hrefs, die einen `/episode-`-Abschnitt enthalten.
 
 ### Changed
 
-- `.ss-ep-badge` mit mehr Atemraum (`padding: 1px 8px`), dezentem
+- `.streamseeker-ep-badge` mit mehr Atemraum (`padding: 1px 8px`), dezentem
   Margin und sauberer `line-height` - wirkt harmonischer in den
   Tabellenzeilen und im Top-Pill-Bar.
 
@@ -604,7 +649,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Episode-Tinting auf der Seite arbeitet jetzt mit einem umschließenden
-  Text-Span (`.ss-ep-badge`) statt das ganze `<a>`-Element einzufärben.
+  Text-Span (`.streamseeker-ep-badge`) statt das ganze `<a>`-Element einzufärben.
   Auf aniworld wickelt ein Link manchmal die ganze Zeile inkl. Titel-
   und Hoster-Spalten - das führte bisher zu flächigem Grün. Der Span
   wrappt nur noch den "Folge N"-Text, andere Zellen bleiben unberührt.
@@ -661,7 +706,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Aniworld's `.hosterSiteDirectNav ul li a` has a `color: … !important`
   with higher specificity than our tint rules - season/episode text in
   that nav stayed in the site's original colour. Doubled the
-  `[data-ss-state]` attribute selector so our foreground wins.
+  `[data-streamseeker-state]` attribute selector so our foreground wins.
 
 ## [0.5.2] - 2026-04-24
 
@@ -736,7 +781,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Host-page season and episode links get a subtle background tint based
   on their collection state: green for complete, amber for partial, blue
-  for queued, red for failed. Implemented via `data-ss-state` attributes
+  for queued, red for failed. Implemented via `data-streamseeker-state` attributes
   set by the content script; CSS lives in `overlay.css`.
 - `/library/state` now returns a per-episode status map per season so the
   content script can colour individual episode links without extra calls.

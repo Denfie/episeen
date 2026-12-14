@@ -86,9 +86,9 @@ def test_systemd_render_has_required_sections() -> None:
 
 
 def test_systemd_render_includes_env_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("STREAMSEEKER_HOME", "/tmp/ss")
+    monkeypatch.setenv("STREAMSEEKER_HOME", "/tmp/streamseeker-home")
     unit = SystemdUserAdapter().render()
-    assert "Environment=STREAMSEEKER_HOME=/tmp/ss" in unit
+    assert "Environment=STREAMSEEKER_HOME=/tmp/streamseeker-home" in unit
 
 
 def test_systemd_uninstall_returns_false_when_missing() -> None:

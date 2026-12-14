@@ -1,11 +1,35 @@
 // Thin HTTP client talking to the StreamSeeker daemon on 127.0.0.1:8765.
-// Exposed as `window.ssApi` for content scripts (no ES modules in MV3
-// content-script context) and `globalThis.ssApi` for the popup/background.
+// Exposed as `window.streamseekerApi` for content scripts (no ES modules in MV3
+// content-script context) and `globalThis.streamseekerApi` for the popup/background.
 
 (function () {
   const BASE = "http://127.0.0.1:8765";
 
+  // Content scripts run with the host page's origin. On a plain-http site
+  // address (e.g. a mirror IP) the browser blocks their requests to
+  // 127.0.0.1 (Private Network Access), so they relay daemon requests
+  // through the background service worker, which runs with the extension
+  // origin and uses this same client directly.
+  const IN_CONTENT_SCRIPT =
+    typeof chrome !== "undefined" &&
+    !!chrome.runtime &&
+    typeof chrome.runtime.sendMessage === "function" &&
+    typeof location !== "undefined" &&
+    location.protocol !== "chrome-extension:";
+
+  async function relay(message) {
+    const response = await chrome.runtime.sendMessage(message);
+    if (!response) throw new Error("StreamSeeker background not reachable");
+    if (response.error) {
+      const err = new Error(response.error);
+      err.status = response.status;
+      throw err;
+    }
+    return response.data;
+  }
+
   async function request(method, path, body) {
+    if (IN_CONTENT_SCRIPT) return relay({ type: "streamseeker:api", method, path, body });
     const init = {
       method,
       headers: { "Accept": "application/json" },
@@ -31,6 +55,14 @@
   }
 
   async function isDaemonAlive() {
+    if (IN_CONTENT_SCRIPT) {
+      try {
+        const response = await chrome.runtime.sendMessage({ type: "streamseeker:daemon-alive" });
+        return !!(response && response.alive);
+      } catch (_) {
+        return false;
+      }
+    }
     try {
       const r = await fetch(BASE + "/status", { method: "GET" });
       return r.ok;
@@ -42,6 +74,7 @@
   const api = {
     BASE,
     isDaemonAlive,
+    request,
 
     version: () => request("GET", "/version"),
     status: () => request("GET", "/status"),
@@ -88,6 +121,8 @@
       return request("POST", `/library/${encodeURIComponent(key)}/refresh${suffix}`);
     },
     libraryMark: (payload) => request("POST", "/library/mark", payload),
+    libraryCheck: (stream, slug) =>
+      request("POST", `/library/check?stream=${encodeURIComponent(stream)}&slug=${encodeURIComponent(slug)}`),
     libraryState: (stream, slug) =>
       request("GET", `/library/state?stream=${encodeURIComponent(stream)}&slug=${encodeURIComponent(slug)}`),
 
@@ -122,9 +157,9 @@
         location.protocol !== "chrome-extension:";
 
       if (inContentScript) {
-        const port = chrome.runtime.connect({ name: "ss:events" });
+        const port = chrome.runtime.connect({ name: "streamseeker:events" });
         port.onMessage.addListener((msg) => {
-          if (!msg || msg.type !== "ss:event") return;
+          if (!msg || msg.type !== "streamseeker:event") return;
           if (msg.event !== "status") return;
           try {
             onStatus(msg.data);
@@ -168,6 +203,6 @@
     },
   };
 
-  if (typeof window !== "undefined") window.ssApi = api;
-  if (typeof globalThis !== "undefined") globalThis.ssApi = api;
+  if (typeof window !== "undefined") window.streamseekerApi = api;
+  if (typeof globalThis !== "undefined") globalThis.streamseekerApi = api;
 })();

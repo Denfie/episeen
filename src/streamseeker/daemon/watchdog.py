@@ -72,7 +72,7 @@ class Watchdog:
             return
         self._stop.clear()
         self._thread = threading.Thread(
-            target=self._run, name="ss-watchdog", daemon=True
+            target=self._run, name="streamseeker-watchdog", daemon=True
         )
         self._thread.start()
         logger.info(

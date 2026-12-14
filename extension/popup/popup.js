@@ -1,9 +1,9 @@
 // Popup controller — status, library, favorites.
 //
-// Uses window.ssApi (from ../lib/api.js, loaded before this script).
+// Uses window.streamseekerApi (from ../lib/api.js, loaded before this script).
 
 (function () {
-  const api = window.ssApi;
+  const api = window.streamseekerApi;
   let minCliVersion = "0.0.0";
 
   const STREAM_LABELS = {
@@ -41,7 +41,7 @@
     try {
       const daemonAlive = await api.isDaemonAlive();
       if (!daemonAlive) {
-        showBanner(window.ssI18n.t("header.banner.daemon_unreachable"));
+        showBanner(window.streamseekerI18n.t("header.banner.daemon_unreachable"));
         return;
       }
 
@@ -49,10 +49,10 @@
       // Show both ext + CLI in the header so it's obvious whether the
       // browser-side or daemon-side build is what the user expects.
       const manifest = chrome.runtime.getManifest();
-      document.querySelector("#ss-version").textContent =
+      document.querySelector("#streamseeker-version").textContent =
         `ext ${manifest.version} · CLI ${version.cli}`;
       if (!api.versionGte(version.cli, minCliVersion)) {
-        showBanner(window.ssI18n.t("header.banner.cli_too_old", { cli: version.cli, min: minCliVersion }));
+        showBanner(window.streamseekerI18n.t("header.banner.cli_too_old", { cli: version.cli, min: minCliVersion }));
       }
 
       // The chrome.alarms-driven auto-reload in background.js depends on the
@@ -108,7 +108,7 @@
     try {
       const settings = await api.settingsGet();
       const code = settings && settings.config && settings.config.language;
-      if (code && window.ssI18n) window.ssI18n.setLanguage(code);
+      if (code && window.streamseekerI18n) window.streamseekerI18n.setLanguage(code);
     } catch (_) { /* ignore — daemon might be down */ }
     applyStaticI18n();
   }
@@ -116,8 +116,8 @@
   // Apply translations to all data-i18n* attributes in the static DOM.
   // Called on init() and again after the language toggle saves.
   function applyStaticI18n() {
-    if (!window.ssI18n) return;
-    const t = window.ssI18n.t;
+    if (!window.streamseekerI18n) return;
+    const t = window.streamseekerI18n.t;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.getAttribute("data-i18n"));
     });
@@ -133,12 +133,12 @@
     try {
       const manifest = chrome.runtime.getManifest();
       minCliVersion = manifest.minCliVersion || "0.0.0";
-      document.querySelector("#ss-version").textContent = `ext ${manifest.version}`;
+      document.querySelector("#streamseeker-version").textContent = `ext ${manifest.version}`;
     } catch (_) { /* ignore */ }
   }
 
   function showBanner(text) {
-    const el = document.querySelector("#ss-banner");
+    const el = document.querySelector("#streamseeker-banner");
     el.textContent = text;
     el.hidden = false;
   }
@@ -151,14 +151,14 @@
   function renderCircuitBanner(circuit) {
     const host = document.querySelector("#tab-status");
     if (!host) return;
-    let banner = host.querySelector(".ss-circuit-banner");
+    let banner = host.querySelector(".streamseeker-circuit-banner");
     if (!circuit || !circuit.paused) {
       if (banner) banner.remove();
       return;
     }
     if (!banner) {
       banner = document.createElement("div");
-      banner.className = "ss-circuit-banner";
+      banner.className = "streamseeker-circuit-banner";
       host.insertBefore(banner, host.firstChild);
     }
     banner.innerHTML = "";
@@ -189,7 +189,7 @@
   }
 
   function showReloadBanner(diskVersion) {
-    const el = document.querySelector("#ss-banner");
+    const el = document.querySelector("#streamseeker-banner");
     el.textContent = "";
     const span = document.createElement("span");
     span.textContent = `Neue Version verfügbar (${diskVersion}). `;
@@ -219,9 +219,9 @@
   }
 
   function wireSearch() {
-    document.querySelector("#ss-library-search").addEventListener("input", (e) => {
+    document.querySelector("#streamseeker-library-search").addEventListener("input", (e) => {
       libraryFilter.searchTerm = e.target.value || "";
-      const container = document.querySelector("#ss-library");
+      const container = document.querySelector("#streamseeker-library");
       paintLibrary(container, libraryFilter);
       updateFilterButtonState();
     });
@@ -249,7 +249,7 @@
       const items = await api.queueList();
       if (gen !== statusRenderGen) return;
 
-      const summaryEl = document.querySelector("#ss-summary");
+      const summaryEl = document.querySelector("#streamseeker-summary");
       summaryEl.innerHTML = "";
       for (const [label, value] of Object.entries(summary)) {
         const span = document.createElement("span");
@@ -257,10 +257,10 @@
         summaryEl.appendChild(span);
       }
 
-      const queueEl = document.querySelector("#ss-queue");
+      const queueEl = document.querySelector("#streamseeker-queue");
       queueEl.innerHTML = "";
       if (!items.length) {
-        queueEl.innerHTML = `<div class="empty">${window.ssI18n.t("empty.queue")}</div>`;
+        queueEl.innerHTML = `<div class="empty">${window.streamseekerI18n.t("empty.queue")}</div>`;
       } else {
         const progressByName = new Map(progress.map((p) => [p.name, p]));
         for (const item of items) {
@@ -293,10 +293,10 @@
   // ----- Library & Favorites ---------------------------------------
 
   async function renderUpdates(rows) {
-    const container = document.querySelector("#ss-updates");
+    const container = document.querySelector("#streamseeker-updates");
     const tab = document.querySelector('[data-tab="updates"]');
-    const badge = document.querySelector("#ss-updates-badge");
-    const toolbar = document.querySelector("#ss-updates-toolbar");
+    const badge = document.querySelector("#streamseeker-updates-badge");
+    const toolbar = document.querySelector("#streamseeker-updates-toolbar");
     container.innerHTML = "";
 
     pendingKeys = new Set((rows || []).map((r) => r.key));
@@ -319,7 +319,7 @@
   }
 
   function bindUpdatesToolbar() {
-    const btn = document.querySelector("#ss-updates-dismiss-all");
+    const btn = document.querySelector("#streamseeker-updates-dismiss-all");
     if (!btn || btn.dataset.bound === "1") return;
     btn.dataset.bound = "1";
     btn.addEventListener("click", async () => {
@@ -381,8 +381,8 @@
     const dismissBtn = document.createElement("button");
     dismissBtn.type = "button";
     dismissBtn.className = "updates__dismiss";
-    dismissBtn.textContent = window.ssI18n
-      ? window.ssI18n.t("updates.dismiss")
+    dismissBtn.textContent = window.streamseekerI18n
+      ? window.streamseekerI18n.t("updates.dismiss")
       : "Als gelesen";
     dismissBtn.title = dismissBtn.textContent;
     dismissBtn.addEventListener("click", async (ev) => {
@@ -404,7 +404,7 @@
   }
 
   async function renderLibrary() {
-    const container = document.querySelector("#ss-library");
+    const container = document.querySelector("#streamseeker-library");
     container.innerHTML = "";
     try {
       const rows = await api.libraryList();
@@ -413,10 +413,10 @@
         paintLibrary(container, libraryFilter);
         updateFilterButtonState();
       };
-      renderFilterPopover("#ss-library-filter-popover", rows, libraryFilter, repaint);
+      renderFilterPopover("#streamseeker-library-filter-popover", rows, libraryFilter, repaint);
       repaint();
     } catch (err) {
-      container.innerHTML = `<div class="empty">${window.ssI18n.t("empty.collection_load_failed")}</div>`;
+      container.innerHTML = `<div class="empty">${window.streamseekerI18n.t("empty.collection_load_failed")}</div>`;
     }
   }
 
@@ -444,7 +444,7 @@
       });
     }
     if (!rows.length) {
-      container.innerHTML = `<div class="empty">${window.ssI18n.t("empty.collection")}</div>`;
+      container.innerHTML = `<div class="empty">${window.streamseekerI18n.t("empty.collection")}</div>`;
       return;
     }
     for (const row of rows) {
@@ -461,7 +461,7 @@
   }
 
   function updateFilterButtonState() {
-    const btn = document.querySelector("#ss-library-filter-btn");
+    const btn = document.querySelector("#streamseeker-library-filter-btn");
     if (!btn) return;
     const dot = btn.querySelector(".library__filter-dot");
     const c = activeFilterCount(libraryFilter);
@@ -476,7 +476,7 @@
     const host = document.querySelector(selector);
     host.innerHTML = "";
 
-    const t = window.ssI18n.t;
+    const t = window.streamseekerI18n.t;
     const streams = Array.from(new Set(rows.map((r) => r.stream).filter(Boolean))).sort();
     // Build the filter chip list from age buckets, not raw rating strings,
     // so "FSK 12 / TV-14 / TV-PG / PG-13" all collapse into one chip.
@@ -590,8 +590,8 @@
   }
 
   function bindLibraryFilterButton() {
-    const btn = document.querySelector("#ss-library-filter-btn");
-    const popover = document.querySelector("#ss-library-filter-popover");
+    const btn = document.querySelector("#streamseeker-library-filter-btn");
+    const popover = document.querySelector("#streamseeker-library-filter-popover");
     if (!btn || !popover || btn.dataset.bound === "1") return;
     btn.dataset.bound = "1";
 
@@ -643,7 +643,7 @@
   }
 
   function statusLabel(status) {
-    const t = window.ssI18n && window.ssI18n.t;
+    const t = window.streamseekerI18n && window.streamseekerI18n.t;
     if (!t) return status;
     const map = {
       pending: "queue.status.pending",
@@ -668,7 +668,7 @@
     card.dataset.title = slug || "";
 
     if (key) {
-      card.title = window.ssI18n.t("card.show_details");
+      card.title = window.streamseekerI18n.t("card.show_details");
       card.addEventListener("click", (ev) => {
         if (ev.target.closest("button")) return;
         const cached = (libraryFilter.rows || []).find((r) => r.key === key);
@@ -832,7 +832,7 @@
     card.className = "card";
     card.dataset.title = row.title || row.slug || "";
 
-    card.title = window.ssI18n.t("card.show_details");
+    card.title = window.streamseekerI18n.t("card.show_details");
     card.addEventListener("click", (ev) => {
       if (ev.target.closest("button")) return;  // let action buttons handle themselves
       showDetailModal(row);
@@ -859,7 +859,7 @@
       const star = document.createElement("span");
       star.className = "card__star";
       star.textContent = "★";
-      star.title = window.ssI18n.t("card.update_indicator");
+      star.title = window.streamseekerI18n.t("card.update_indicator");
       title.appendChild(star);
     }
     body.appendChild(title);
@@ -883,7 +883,7 @@
     favBtn.type = "button";
     favBtn.className = `card__fav-btn ${row.favorite ? "is-on" : ""}`;
     favBtn.textContent = row.favorite ? "★" : "☆";
-    favBtn.title = window.ssI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
+    favBtn.title = window.streamseekerI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
     favBtn.addEventListener("click", async (ev) => {
       ev.stopPropagation();
       try {
@@ -896,7 +896,7 @@
         }
         favBtn.textContent = row.favorite ? "★" : "☆";
         favBtn.classList.toggle("is-on", row.favorite);
-        favBtn.title = window.ssI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
+        favBtn.title = window.streamseekerI18n.t(row.favorite ? "card.fav_remove" : "card.fav_add");
       } catch (err) {
         console.warn("[streamseeker] favorite toggle failed", err);
       }
@@ -912,23 +912,23 @@
   let savedScrollY = 0;
 
   async function showDetailModal(row) {
-    const modal = document.querySelector("#ss-detail");
+    const modal = document.querySelector("#streamseeker-detail");
     const alreadyOpen = !modal.hidden;
     if (!alreadyOpen) {
       // Remember where the user was so we can jump back on close.
       savedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
-      document.documentElement.classList.add("ss-detail-open");
-      document.body.classList.add("ss-detail-open");
+      document.documentElement.classList.add("streamseeker-detail-open");
+      document.body.classList.add("streamseeker-detail-open");
       modal.scrollTop = 0;
     }
-    const backdrop = document.querySelector("#ss-detail-backdrop");
-    const poster = document.querySelector("#ss-detail-poster");
-    const titleEl = document.querySelector("#ss-detail-title");
-    const metaEl = document.querySelector("#ss-detail-meta");
-    const genresEl = document.querySelector("#ss-detail-genres");
-    const overviewEl = document.querySelector("#ss-detail-overview");
-    const statsEl = document.querySelector("#ss-detail-stats");
-    const actionsEl = document.querySelector("#ss-detail-actions");
+    const backdrop = document.querySelector("#streamseeker-detail-backdrop");
+    const poster = document.querySelector("#streamseeker-detail-poster");
+    const titleEl = document.querySelector("#streamseeker-detail-title");
+    const metaEl = document.querySelector("#streamseeker-detail-meta");
+    const genresEl = document.querySelector("#streamseeker-detail-genres");
+    const overviewEl = document.querySelector("#streamseeker-detail-overview");
+    const statsEl = document.querySelector("#streamseeker-detail-stats");
+    const actionsEl = document.querySelector("#streamseeker-detail-actions");
 
     // Initial fast render from index row; enrich with full entry below.
     poster.style.backgroundImage = `url("${api.posterUrl(row.key)}")`;
@@ -936,7 +936,7 @@
     titleEl.textContent = row.title || row.slug || row.key;
     metaEl.innerHTML = "";
     genresEl.innerHTML = "";
-    overviewEl.textContent = window.ssI18n.t("detail.loading");
+    overviewEl.textContent = window.streamseekerI18n.t("detail.loading");
     statsEl.innerHTML = "";
     actionsEl.innerHTML = "";
 
@@ -957,7 +957,7 @@
     // Each block is first overlaid with the active language's translation
     // (translations.{de}) when present, falling back to the provider's
     // top-level (English) fields.
-    const activeLang = (window.ssI18n && window.ssI18n.getLanguage && window.ssI18n.getLanguage()) || "en";
+    const activeLang = (window.streamseekerI18n && window.streamseekerI18n.getLanguage && window.streamseekerI18n.getLanguage()) || "en";
     const external = entry.external || {};
     const preference = ["tmdb", "tvdb", "anilist", "omdb", "tvmaze", "jikan"];
     const providersOrdered = [
@@ -1155,11 +1155,11 @@
 
   function openSearchOverride(row, actionsEl, entry) {
     // Replace the actions row with a small form: title + year + "Suchen".
-    const existing = document.querySelector("#ss-search-override");
+    const existing = document.querySelector("#streamseeker-search-override");
     if (existing) { existing.remove(); return; }
 
     const form = document.createElement("form");
-    form.id = "ss-search-override";
+    form.id = "streamseeker-search-override";
     form.className = "detail__search-override";
 
     const titleInput = document.createElement("input");
@@ -1204,11 +1204,11 @@
   }
 
   function hideDetailModal() {
-    const modal = document.querySelector("#ss-detail");
+    const modal = document.querySelector("#streamseeker-detail");
     modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
-    document.documentElement.classList.remove("ss-detail-open");
-    document.body.classList.remove("ss-detail-open");
+    document.documentElement.classList.remove("streamseeker-detail-open");
+    document.body.classList.remove("streamseeker-detail-open");
     // Restore the scroll position the user had before opening the modal.
     window.scrollTo(0, savedScrollY);
   }
@@ -1222,13 +1222,13 @@
   const PROVIDER_CHOICES_FALLBACK = ["voe", "vidoza", "streamtape", "doodstream", "speedfiles", "filemoon", "vidmoly"];
 
   async function renderSettings() {
-    const host = document.querySelector("#ss-settings");
-    host.innerHTML = `<div class="settings__loading">${window.ssI18n.t("settings.loading")}</div>`;
+    const host = document.querySelector("#streamseeker-settings");
+    host.innerHTML = `<div class="settings__loading">${window.streamseekerI18n.t("settings.loading")}</div>`;
     let data;
     try {
       data = await api.settingsGet();
     } catch (err) {
-      host.innerHTML = `<div class="empty">${window.ssI18n.t("settings.load_failed", { message: err.message })}</div>`;
+      host.innerHTML = `<div class="empty">${window.streamseekerI18n.t("settings.load_failed", { message: err.message })}</div>`;
       return;
     }
     // Pull supported provider names from the daemon so the dropdown stays
@@ -1249,7 +1249,7 @@
     const wrap = document.createElement("div");
     wrap.className = "settings";
 
-    const t = window.ssI18n.t;
+    const t = window.streamseekerI18n.t;
     const providers = providerChoices && providerChoices.length
       ? providerChoices : PROVIDER_CHOICES_FALLBACK;
 
@@ -1341,6 +1341,32 @@
     overlay.appendChild(overlayHint);
 
     wrap.appendChild(overlay);
+
+    // --- Section: Site addresses (mirror when a domain does not resolve) ---
+    const sites = document.createElement("section");
+    sites.className = "settings__section";
+    sites.innerHTML = `<h3>${t("settings.section.sites")}</h3>`;
+    const siteInputs = {};
+    [
+      ["aniworldto_base_url", "settings.label.aniworldto_base_url", "https://aniworld.to"],
+      ["sto_base_url", "settings.label.sto_base_url", "https://s.to"],
+    ].forEach(([key, labelKey, placeholder]) => {
+      const label = labeledField(t(labelKey), key);
+      const input = document.createElement("input");
+      input.type = "url";
+      input.id = `settings-${key.replace(/_/g, "-")}`;
+      input.placeholder = placeholder;
+      input.value = data.config[key] || "";
+      input.spellcheck = false;
+      label.appendChild(input);
+      sites.appendChild(label);
+      siteInputs[key] = input;
+    });
+    const sitesHint = document.createElement("p");
+    sitesHint.className = "settings__hint";
+    sitesHint.textContent = t("settings.sites.hint");
+    sites.appendChild(sitesHint);
+    wrap.appendChild(sites);
 
     // --- Section: Metadata ---
     const meta = document.createElement("section");
@@ -1528,13 +1554,26 @@
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
     saveBtn.className = "detail__primary";
-    saveBtn.textContent = window.ssI18n.t("settings.action.save");
+    saveBtn.textContent = window.streamseekerI18n.t("settings.action.save");
     const status = document.createElement("span");
     status.className = "settings__status";
 
     saveBtn.addEventListener("click", async () => {
+      // Host permission for custom site addresses. Must be the first await
+      // in the click handler: the browser only shows the prompt during the
+      // user gesture.
+      const siteValues = {};
+      for (const [key, input] of Object.entries(siteInputs)) {
+        siteValues[key] = input.value.trim().replace(/\/+$/, "");
+      }
+      const origins = Object.values(siteValues)
+        .filter((v) => /^https?:\/\/[^/]+$/.test(v))
+        .map((v) => `${v}/*`);
+      if (origins.length) {
+        try { await chrome.permissions.request({ origins }); } catch (_) { /* denied or invalid */ }
+      }
       saveBtn.disabled = true;
-      saveBtn.textContent = window.ssI18n.t("settings.action.saving");
+      saveBtn.textContent = window.streamseekerI18n.t("settings.action.saving");
       status.textContent = "";
       const langChoice = (langGroup.querySelector('input[name="settings-language"]:checked') || {}).value;
       const payload = {
@@ -1543,6 +1582,7 @@
           max_concurrent: parseInt(concInput.value, 10) || 5,
           max_retries: parseInt(retryInput.value, 10) || 3,
           overlay_collapsed_default: overlayCheckbox.checked,
+          ...siteValues,
         },
       };
       if (langChoice) payload.config.language = langChoice;
@@ -1550,21 +1590,23 @@
       if (tmdb) payload.tmdb_api_key = tmdb;
       try {
         await api.settingsPatch(payload);
+        // Register/unregister the content scripts for custom addresses.
+        try { await chrome.runtime.sendMessage({ type: "streamseeker:sync-site-scripts" }); } catch (_) { /* ignore */ }
         // Apply language change immediately to the popup; full re-render
         // happens on the timer below.
-        if (langChoice) window.ssI18n.setLanguage(langChoice);
-        status.textContent = window.ssI18n.t("settings.action.saved");
+        if (langChoice) window.streamseekerI18n.setLanguage(langChoice);
+        status.textContent = window.streamseekerI18n.t("settings.action.saved");
         status.style.color = "var(--success)";
         tmdbInput.value = "";
         // Re-render so the "(gesetzt)" hint reflects reality and any
         // localized labels switch.
         setTimeout(renderSettings, 800);
       } catch (err) {
-        status.textContent = window.ssI18n.t("settings.action.error", { message: err.message || "Error" });
+        status.textContent = window.streamseekerI18n.t("settings.action.error", { message: err.message || "Error" });
         status.style.color = "var(--danger)";
       } finally {
         saveBtn.disabled = false;
-        saveBtn.textContent = window.ssI18n.t("settings.action.save");
+        saveBtn.textContent = window.streamseekerI18n.t("settings.action.save");
       }
     });
 
@@ -1586,7 +1628,7 @@
   }
 
   function wireDetailModal() {
-    document.querySelector("#ss-detail-close").addEventListener("click", hideDetailModal);
+    document.querySelector("#streamseeker-detail-close").addEventListener("click", hideDetailModal);
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") hideDetailModal();
     });

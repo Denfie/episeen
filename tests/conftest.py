@@ -38,7 +38,7 @@ def _isolate_home(request, tmp_path, monkeypatch):
     Skipped for the small handful of tests that explicitly verify path
     behavior with a custom env layout (they do their own setenv).
     """
-    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path / "ss-home"))
+    monkeypatch.setenv("STREAMSEEKER_HOME", str(tmp_path / "streamseeker-home"))
     _reset_singletons()
     yield
     _reset_singletons()

@@ -66,7 +66,7 @@ header .version {
 /* Inline banner used inside the Status tab when the queue's circuit
    breaker has tripped. Yellow (warning) instead of red since the
    queue resumes itself after the cooldown. */
-.ss-circuit-banner {
+.streamseeker-circuit-banner {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -79,9 +79,9 @@ header .version {
   font-size: 12px;
 }
 
-.ss-circuit-banner > span { flex: 1; }
+.streamseeker-circuit-banner > span { flex: 1; }
 
-.ss-circuit-banner > button {
+.streamseeker-circuit-banner > button {
   background: rgba(245, 158, 11, 0.18);
   color: #fde68a;
   border: 1px solid rgba(245, 158, 11, 0.45);
@@ -90,8 +90,8 @@ header .version {
   font-size: 11px;
   cursor: pointer;
 }
-.ss-circuit-banner > button:hover { background: rgba(245, 158, 11, 0.28); }
-.ss-circuit-banner > button[disabled] { opacity: 0.5; cursor: not-allowed; }
+.streamseeker-circuit-banner > button:hover { background: rgba(245, 158, 11, 0.28); }
+.streamseeker-circuit-banner > button[disabled] { opacity: 0.5; cursor: not-allowed; }
 
 .tabs {
   display: flex;
@@ -370,8 +370,8 @@ header .version {
 
 /* Lock the underlying popup so ONLY the modal scrolls. html+body both
    frozen; the modal itself (position:fixed) scrolls internally. */
-html.ss-detail-open,
-body.ss-detail-open {
+html.streamseeker-detail-open,
+body.streamseeker-detail-open {
   overflow: hidden !important;
   height: 100%;
 }
