@@ -122,6 +122,14 @@ def start(*, foreground: bool = False) -> DaemonStatus:
     if current.running:
         raise DaemonAlreadyRunningError(current.pid or 0)
 
+    # With autostart installed the service manager runs the daemon; a
+    # second, self-started one would make it loop on the busy port.
+    service = None if foreground else _service()
+    if service is not None:
+        service.start_service()
+        _wait_until_listening(timeout=15.0)
+        return status()
+
     _ensure_port_free()
 
     if foreground:
@@ -140,10 +148,21 @@ def start(*, foreground: bool = False) -> DaemonStatus:
 
 
 def stop(*, timeout: float = 10.0) -> bool:
-    """Stop a running daemon. Returns True if a process was stopped."""
+    """Stop a running daemon. Returns True if a process was stopped.
+
+    With autostart installed the service manager stops it first (otherwise
+    it would start the daemon right again); a daemon it doesn't know about
+    is still terminated below.
+    """
     current = status()
+    service = _service()
+    if service is not None:
+        service.stop_service()
     if not current.running or current.pid is None:
         return False
+    if service is not None and _wait_dead(current.pid, timeout):
+        _clear_pid()
+        return True
 
     try:
         os.kill(current.pid, signal.SIGTERM)
@@ -151,12 +170,9 @@ def stop(*, timeout: float = 10.0) -> bool:
         _clear_pid()
         return False
 
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if not _pid_alive(current.pid):
-            _clear_pid()
-            return True
-        time.sleep(0.1)
+    if _wait_dead(current.pid, timeout):
+        _clear_pid()
+        return True
 
     # Graceful shutdown didn't work — last resort
     try:
@@ -170,6 +186,27 @@ def stop(*, timeout: float = 10.0) -> bool:
 # ---------------------------------------------------------------------
 # Internals
 # ---------------------------------------------------------------------
+
+
+def _service():
+    """The platform's autostart adapter when the daemon is registered there."""
+    from episeen.daemon import autostart
+
+    try:
+        adapter = autostart.get_adapter()
+    except autostart.AutostartUnavailableError:
+        return None
+    return adapter if adapter.installed() else None
+
+
+def _wait_dead(pid: int, timeout: float) -> bool:
+    """Wait until the process ``pid`` has exited; False on timeout."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if not _pid_alive(pid):
+            return True
+        time.sleep(0.1)
+    return False
 
 
 def _ensure_port_free() -> None:

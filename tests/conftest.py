@@ -45,6 +45,19 @@ def _isolate_home(request, tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_service(monkeypatch):
+    """Never hand start/stop to the machine's real autostart service.
+
+    ``lifecycle._service()`` finds the developer's installed LaunchAgent /
+    systemd unit / scheduled task; calling it in a test would stop or start
+    the live daemon. Tests that exercise the routing patch it themselves.
+    """
+    from episeen.daemon import lifecycle
+
+    monkeypatch.setattr(lifecycle, "_service", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _no_real_daemon(request, monkeypatch):
     """Make ``daemon_client.is_daemon_running()`` always return False.
 

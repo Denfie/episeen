@@ -95,3 +95,70 @@ def test_ensure_port_free_raises_on_conflict() -> None:
             lifecycle._ensure_port_free()
     finally:
         s.close()
+
+
+# --- start and stop through the installed autostart service ------------
+
+
+class FakeService:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def start_service(self) -> None:
+        self.calls.append("start")
+
+    def stop_service(self) -> None:
+        self.calls.append("stop")
+
+
+@pytest.fixture
+def service(monkeypatch: pytest.MonkeyPatch) -> FakeService:
+    fake = FakeService()
+    monkeypatch.setattr(lifecycle, "_service", lambda: fake)
+    return fake
+
+
+def _no_own_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    def forbidden(*_a, **_kw):
+        raise AssertionError("must not start its own daemon process")
+
+    monkeypatch.setattr(lifecycle, "_fork_detached", forbidden)
+    monkeypatch.setattr(lifecycle, "_run_server_blocking", forbidden)
+
+
+def test_start_hands_over_to_the_installed_service(monkeypatch, service) -> None:
+    """A second, self-started daemon would block the port and send the
+    service manager into a restart loop."""
+    _no_own_process(monkeypatch)
+    states = iter([lifecycle.DaemonStatus(running=False), lifecycle.DaemonStatus(running=True, pid=7)])
+    monkeypatch.setattr(lifecycle, "status", lambda: next(states))
+    monkeypatch.setattr(lifecycle, "_wait_until_listening", lambda timeout: True)
+
+    assert lifecycle.start() == lifecycle.DaemonStatus(running=True, pid=7)
+    assert service.calls == ["start"]
+
+
+def test_foreground_start_never_uses_the_service(monkeypatch, service) -> None:
+    """The service itself runs `daemon start --foreground`."""
+    ran = []
+    monkeypatch.setattr(lifecycle, "_ensure_port_free", lambda: None)
+    monkeypatch.setattr(lifecycle, "_run_server_blocking", lambda: ran.append("server"))
+
+    lifecycle.start(foreground=True)
+
+    assert ran == ["server"] and service.calls == []
+
+
+def test_stop_stops_the_service_and_waits_for_the_process(monkeypatch, service) -> None:
+    monkeypatch.setattr(lifecycle, "status", lambda: lifecycle.DaemonStatus(running=True, pid=99))
+    monkeypatch.setattr(lifecycle, "_pid_alive", lambda pid: False)
+    killed = []
+    monkeypatch.setattr(lifecycle.os, "kill", lambda pid, sig: killed.append(pid))
+
+    assert lifecycle.stop() is True
+    assert service.calls == ["stop"] and killed == []
+
+
+def test_stop_ends_a_restart_loop_even_without_a_running_daemon(service) -> None:
+    assert lifecycle.stop() is False
+    assert service.calls == ["stop"]

@@ -169,3 +169,58 @@ def test_remove_legacy_unloads_and_deletes_the_old_entry(monkeypatch: pytest.Mon
 def test_remove_legacy_is_quiet_without_autostart_support(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "platform", "openbsd7")
     assert autostart.remove_legacy() is False
+
+
+# --- starting and stopping through the service manager -----------------
+
+
+def _record(monkeypatch: pytest.MonkeyPatch) -> list:
+    calls: list = []
+    monkeypatch.setattr(autostart.subprocess, "run", lambda args, **_kw: calls.append(args))
+    return calls
+
+
+def test_launchd_start_and_stop_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _record(monkeypatch)
+    adapter = LaunchdAdapter()
+    path = str(adapter.unit_path())
+
+    adapter.start_service()
+    adapter.stop_service()
+
+    assert calls == [
+        ["launchctl", "load", "-w", path],
+        ["launchctl", "kickstart", f"gui/{autostart.os.getuid()}/{LABEL}"],
+        # Without -w: the service comes back at the next login.
+        ["launchctl", "unload", path],
+    ]
+
+
+def test_systemd_start_and_stop_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _record(monkeypatch)
+    adapter = SystemdUserAdapter()
+    adapter.start_service()
+    adapter.stop_service()
+    assert calls == [
+        ["systemctl", "--user", "start", "episeen.service"],
+        ["systemctl", "--user", "stop", "episeen.service"],
+    ]
+
+
+def test_windows_start_and_stop_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _record(monkeypatch)
+    adapter = autostart.WindowsTaskSchedulerAdapter()
+    adapter.start_service()
+    adapter.stop_service()
+    assert calls == [
+        ["schtasks", "/Run", "/TN", "Episeen Daemon"],
+        ["schtasks", "/End", "/TN", "Episeen Daemon"],
+    ]
+
+
+def test_installed_follows_the_unit_file() -> None:
+    adapter = LaunchdAdapter()
+    assert adapter.installed() is False
+    adapter.unit_path().parent.mkdir(parents=True)
+    adapter.unit_path().write_text("<plist/>")
+    assert adapter.installed() is True

@@ -37,6 +37,17 @@ class AutostartAdapter(ABC):
     def __init__(self, legacy: bool = False) -> None:
         self.name = self.LEGACY_NAME if legacy else self.NAME
 
+    def installed(self) -> bool:
+        return self.unit_path().exists()
+
+    # Start or stop the daemon through the service manager, so that only
+    # one daemon runs and the manager doesn't loop on a busy port.
+    @abstractmethod
+    def start_service(self) -> None: ...
+
+    @abstractmethod
+    def stop_service(self) -> None: ...
+
     # Where the unit/plist file lives on disk.
     @abstractmethod
     def unit_path(self) -> Path: ...
@@ -130,6 +141,18 @@ class LaunchdAdapter(AutostartAdapter):
         subprocess.run(["launchctl", "unload", "-w", str(path)], check=False, capture_output=True)
         subprocess.run(["launchctl", "load", "-w", str(path)], check=True, capture_output=True)
 
+    def start_service(self) -> None:
+        path = str(self.unit_path())
+        # load starts it (RunAtLoad) after stop_service; kickstart covers a
+        # loaded job that isn't running.
+        subprocess.run(["launchctl", "load", "-w", path], check=False, capture_output=True)
+        subprocess.run(["launchctl", "kickstart", f"gui/{os.getuid()}/{self.name}"],
+                       check=False, capture_output=True)
+
+    def stop_service(self) -> None:
+        # Without -w, so the job is loaded again at the next login.
+        subprocess.run(["launchctl", "unload", str(self.unit_path())], check=False, capture_output=True)
+
     def uninstall(self) -> bool:
         path = self.unit_path()
         if not path.exists():
@@ -193,6 +216,12 @@ class SystemdUserAdapter(AutostartAdapter):
             ["systemctl", "--user", "enable", "--now", self.name],
             check=True, capture_output=True,
         )
+
+    def start_service(self) -> None:
+        subprocess.run(["systemctl", "--user", "start", self.name], check=False, capture_output=True)
+
+    def stop_service(self) -> None:
+        subprocess.run(["systemctl", "--user", "stop", self.name], check=False, capture_output=True)
 
     def uninstall(self) -> bool:
         path = self.unit_path()
@@ -265,6 +294,15 @@ class WindowsTaskSchedulerAdapter(AutostartAdapter):
         # Task Scheduler has no on-disk unit to write — activation IS install.
         self.activate()
         return self.unit_path()
+
+    def installed(self) -> bool:
+        return self.status() == "installed"
+
+    def start_service(self) -> None:
+        subprocess.run(["schtasks", "/Run", "/TN", self.name], check=False, capture_output=True)
+
+    def stop_service(self) -> None:
+        subprocess.run(["schtasks", "/End", "/TN", self.name], check=False, capture_output=True)
 
     def uninstall(self) -> bool:
         result = subprocess.run(

@@ -10,6 +10,16 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-14
+
+### Fixed
+
+- Ist der Autostart eingerichtet, starten und stoppen `daemon start`,
+  `daemon stop` und `daemon restart` den Hintergrunddienst jetzt über das
+  System (macOS launchd, Linux systemd, Windows Aufgabenplanung). Bisher lief
+  danach ein zweiter, selbst gestarteter Dienst, und das System versuchte
+  alle paar Sekunden erfolglos, seinen eigenen zu starten.
+
 ## [0.7.1] - 2026-12-14
 
 ### Removed
