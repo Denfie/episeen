@@ -1,4 +1,4 @@
-/* StreamSeeker styles for aniworld.to / s.to pages.
+/* Episeen styles for aniworld.to / s.to pages.
    Every selector is scoped to a `streamseeker-` class (or our data attribute) so the
    host page is never restyled by accident. Values follow the sites' 2026
    design (glass cards, accent blue, Open Sans) and use rem so they scale

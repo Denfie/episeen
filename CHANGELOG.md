@@ -10,6 +10,15 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `run.sh` und `run.bat` starten Episeen wieder. Sie riefen noch den alten
+  Modulnamen auf.
+
+### Changed
+
+- Die Kontaktadresse im Verhaltenskodex ist jetzt episeen@uniprank.com.
+
 ## [0.7.2] - 2026-12-14
 
 ### Fixed

@@ -1,6 +1,6 @@
 ### venv cheat sheet
 
-StreamSeeker setzt Standard-`pip` + `venv` voraus, kein Poetry mehr.
+Episeen setzt Standard-`pip` + `venv` voraus, kein Poetry mehr.
 
 ```bash
 # Dev-venv aufsetzen

@@ -1,5 +1,5 @@
 @echo off
 cls
 
-python -m streamseeker run
+python -m episeen run
 PAUSE
