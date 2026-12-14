@@ -57,9 +57,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Denfie/streamseeker"
-Repository = "https://github.com/Denfie/streamseeker"
-Issues = "https://github.com/Denfie/streamseeker/issues"
+Homepage = "https://github.com/Denfie/episeen"
+Repository = "https://github.com/Denfie/episeen"
+Issues = "https://github.com/Denfie/episeen/issues"
 
 [project.scripts]
 streamseeker = "streamseeker.console.application:main"

@@ -144,7 +144,7 @@ brew install pipx           # macOS
 # oder: apt install pipx    # Ubuntu 23.04+
 
 # Episeen aus dem Git-Repo installieren (ohne Checkout)
-pipx install git+https://github.com/Denfie/streamseeker.git
+pipx install git+https://github.com/Denfie/episeen.git
 
 # Update auf die neueste Version
 pipx upgrade streamseeker
@@ -153,8 +153,8 @@ pipx upgrade streamseeker
 Alternativ aus einem lokalen Checkout:
 
 ```bash
-git clone https://github.com/Denfie/streamseeker.git
-pipx install ./streamseeker
+git clone https://github.com/Denfie/episeen.git
+pipx install ./episeen
 ```
 
 Nach einem Update aktualisiert der Daemon beim nächsten Start auch die
@@ -163,8 +163,8 @@ Browser-Extension; sie lädt sich danach selbst neu.
 ### Variante B: Editable pip install (für Entwickler)
 
 ```bash
-git clone https://github.com/Denfie/streamseeker.git
-cd streamseeker
+git clone https://github.com/Denfie/episeen.git
+cd episeen
 python3 -m venv .venv
 source .venv/bin/activate               # Linux / macOS
 # .\.venv\Scripts\activate              # Windows
