@@ -78,11 +78,12 @@
 
   function aggregateSeasons(state) {
     const seasons = state && state.seasons ? Object.values(state.seasons) : [];
-    const agg = { total: 0, downloaded: 0, queued: 0, skipped: 0, failed: 0 };
+    const agg = { total: 0, downloaded: 0, queued: 0, waiting: 0, skipped: 0, failed: 0 };
     for (const s of seasons) {
       agg.total += s.total || 0;
       agg.downloaded += s.downloaded || 0;
       agg.queued += s.queued || 0;
+      agg.waiting += s.waiting || 0;
       agg.skipped += s.skipped || 0;
       agg.failed += s.failed || 0;
     }
@@ -251,8 +252,8 @@
   }
 
   // Per-episode status from the daemon or null: "downloaded", "queued"
-  // (being saved right now), "skipped" (waiting or paused in the queue),
-  // "failed".
+  // (being saved right now), "waiting" (pending or paused in the queue),
+  // "skipped", "failed".
   function episodeStatus(state, season, episode) {
     const s = ((state && state.seasons) || {})[String(season)];
     return (s && s.episodes && s.episodes[String(episode)]) || null;
@@ -260,21 +261,24 @@
 
   // One icon family in a TV frame; the icon alone shows the state:
   // plus = not collected, three dots = waiting, loading bar = being saved,
-  // green check = collected, red exclamation mark = problem. Only finished
-  // states are colored. Favorites: star, filled when set.
+  // green check = collected, orange arrows = skipped, red exclamation mark =
+  // problem. Only finished states are colored. Favorites: star, filled when
+  // set.
   const ICON = {
     collect: "streamseeker-collect",
     waiting: "streamseeker-collect-waiting",
     collecting: "streamseeker-collecting",
     collected: "streamseeker-collected",
+    skipped: "streamseeker-collect-skipped",
     failed: "streamseeker-collect-failed",
     favorite: "streamseeker-favorite",
     favoriteActive: "streamseeker-favorite-active",
   };
   const EPISODE_STATUS = {
-    skipped: { text: "Wartet", icon: ICON.waiting },
+    waiting: { text: "Wartet", icon: ICON.waiting },
     queued: { text: "Wird gesichert", icon: ICON.collecting },
     downloaded: { text: "Gesammelt", icon: ICON.collected },
+    skipped: { text: "Übersprungen", icon: ICON.skipped },
     failed: { text: "Problem", icon: ICON.failed },
   };
   const collectIcon = (status) => (EPISODE_STATUS[status] || { icon: ICON.collect }).icon;
@@ -285,8 +289,9 @@
   const seriesStatus = (agg) => {
     if (agg.total > 0 && agg.downloaded >= agg.total) return "downloaded";
     if (agg.queued > 0) return "queued";
-    if (agg.skipped > 0) return "skipped";
+    if (agg.waiting > 0) return "waiting";
     if (agg.failed > 0) return "failed";
+    if (agg.skipped > 0) return "skipped";
     return null;
   };
   const favoriteIcon = (active) => (active ? ICON.favoriteActive : ICON.favorite);
@@ -726,6 +731,7 @@
     if (total > 0 && dl >= total) return "downloaded";
     if (dl > 0) return "partial";
     if (s.queued > 0) return "queued";
+    if (s.waiting > 0) return "waiting";
     if (s.skipped > 0) return "skipped";
     return null;
   }

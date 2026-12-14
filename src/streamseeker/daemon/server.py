@@ -311,10 +311,11 @@ def _invalidate_library_state_cache(stream: str | None = None, slug: str | None 
 def _library_state(stream: str, slug: str) -> dict:
     """Compact status map used by the Chrome extension's content script.
 
-    Each season carries aggregates (``total/downloaded/queued/failed``) plus
-    an ``episodes`` map: ``{"<episode_number>": "downloaded"|"queued"|"failed"}``
-    so the extension can colour individual episode links without another
-    round-trip.
+    Each season carries aggregates (``total/downloaded/queued/waiting/
+    skipped/failed``) plus an ``episodes`` map from episode number to
+    ``"downloaded"``, ``"queued"`` (being saved right now), ``"waiting"``
+    (pending or paused in the queue), ``"skipped"`` or ``"failed"``, so the
+    extension can show every episode's state without another round-trip.
     """
     store = LibraryStore()
     key = _format_key(stream, slug)
@@ -326,7 +327,8 @@ def _library_state(stream: str, slug: str) -> dict:
     queue = manager.get_queue()
 
     def _empty_season() -> dict:
-        return {"total": 0, "downloaded": 0, "queued": 0, "skipped": 0, "failed": 0, "episodes": {}}
+        return {"total": 0, "downloaded": 0, "queued": 0, "waiting": 0, "skipped": 0,
+                "failed": 0, "episodes": {}}
 
     season_states: dict[str, dict] = {}
 
@@ -353,9 +355,13 @@ def _library_state(stream: str, slug: str) -> dict:
             bucket["queued"] += 1
             if ep_key and bucket["episodes"].get(ep_key) != "downloaded":
                 bucket["episodes"][ep_key] = "queued"
-        elif status in ("pending", "paused", "skipped"):
-            bucket["skipped"] += 1
+        elif status in ("pending", "paused"):
+            bucket["waiting"] += 1
             if ep_key and bucket["episodes"].get(ep_key) not in ("downloaded", "queued"):
+                bucket["episodes"][ep_key] = "waiting"
+        elif status == "skipped":
+            bucket["skipped"] += 1
+            if ep_key and bucket["episodes"].get(ep_key) not in ("downloaded", "queued", "waiting"):
                 bucket["episodes"][ep_key] = "skipped"
         elif status == "failed":
             bucket["failed"] += 1

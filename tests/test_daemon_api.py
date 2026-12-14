@@ -154,9 +154,10 @@ def test_library_state_reflects_favorite_and_library_and_queue(client: TestClien
     assert body["favorite"] is True
     assert body["library"] is True
     assert body["seasons"]["1"]["downloaded"] == 2
-    # `pending` items count as "skipped" — "queued" is reserved for
-    # actively downloading items.
-    assert body["seasons"]["1"]["skipped"] == 1
+    # `pending` items count as "waiting"; "queued" is reserved for
+    # actively downloading items, "skipped" for really skipped ones.
+    assert body["seasons"]["1"]["waiting"] == 1
+    assert body["seasons"]["1"]["skipped"] == 0
     assert body["seasons"]["2"]["failed"] == 1
 
 
@@ -185,10 +186,31 @@ def test_library_state_includes_per_episode_status(client: TestClient) -> None:
     eps = body["seasons"]["1"]["episodes"]
     assert eps["1"] == "downloaded"
     assert eps["2"] == "downloaded"
-    # Pending queue items show as "skipped" (waiting); only an actively
-    # downloading item would be "queued" on the page.
-    assert eps["3"] == "skipped"
+    # Pending queue items show as "waiting"; only an actively downloading
+    # item would be "queued" on the page.
+    assert eps["3"] == "waiting"
     assert eps["4"] == "failed"
+
+
+def test_library_state_tells_waiting_paused_and_skipped_apart(client: TestClient) -> None:
+    """Every queue state gets its own icon on the page: pending and paused
+    episodes are "waiting", really skipped ones are "skipped"."""
+    manager = DownloadManager()
+    for episode, status in ((1, "pending"), (2, "paused"), (3, "skipped"), (4, "downloading")):
+        file_name = f"q-{episode}.mp4"
+        manager.enqueue({
+            "file_name": file_name, "stream_name": "sto", "name": "breaking-bad",
+            "season": 1, "episode": episode, "type": "staffel",
+        })
+        if status != "pending":
+            manager.mark_status(file_name, status)
+
+    season = client.get(
+        "/library/state", params={"stream": "sto", "slug": "breaking-bad"},
+    ).json()["seasons"]["1"]
+
+    assert season["episodes"] == {"1": "waiting", "2": "waiting", "3": "skipped", "4": "queued"}
+    assert (season["waiting"], season["skipped"], season["queued"]) == (2, 1, 1)
 
 
 def test_library_state_failed_does_not_overwrite_downloaded(client: TestClient) -> None:

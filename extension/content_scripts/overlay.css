@@ -22,6 +22,7 @@
   --streamseeker-danger: #f87171;
   --streamseeker-queued: #a5b4fc;
   --streamseeker-skipped: #fdba74;
+  --streamseeker-waiting: #cbd5e1;
   --streamseeker-radius-card: 1rem;
   --streamseeker-radius-pill: 0.5rem;
 }
@@ -683,6 +684,12 @@ a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="queued"] {
   color: var(--streamseeker-queued) !important;
 }
 
+a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="waiting"] {
+  background-color: rgba(203, 213, 225, 0.14) !important;
+  box-shadow: inset 0 0 0 1px rgba(203, 213, 225, 0.35) !important;
+  color: var(--streamseeker-waiting) !important;
+}
+
 a[data-streamseeker-state]:not(.nav-link)[data-streamseeker-state="skipped"] {
   background-color: rgba(251, 146, 60, 0.20) !important;
   box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.40) !important;
@@ -717,6 +724,7 @@ a.nav-link[data-streamseeker-state]::after {
 a.nav-link[data-streamseeker-state="downloaded"] { --streamseeker-indicator: var(--streamseeker-success); }
 a.nav-link[data-streamseeker-state="partial"]    { --streamseeker-indicator: var(--streamseeker-warn); }
 a.nav-link[data-streamseeker-state="queued"]     { --streamseeker-indicator: var(--streamseeker-queued); }
+a.nav-link[data-streamseeker-state="waiting"]    { --streamseeker-indicator: var(--streamseeker-waiting); }
 a.nav-link[data-streamseeker-state="skipped"]    { --streamseeker-indicator: var(--streamseeker-skipped); }
 a.nav-link[data-streamseeker-state="failed"]     { --streamseeker-indicator: var(--streamseeker-danger); }
 
@@ -746,6 +754,12 @@ a.nav-link[data-streamseeker-state="failed"]     { --streamseeker-indicator: var
   background-color: rgba(129, 140, 248, 0.22) !important;
   box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.4) !important;
   color: var(--streamseeker-queued) !important;
+}
+
+.streamseeker-ep-badge[data-streamseeker-state="waiting"] {
+  background-color: rgba(203, 213, 225, 0.14) !important;
+  box-shadow: inset 0 0 0 1px rgba(203, 213, 225, 0.35) !important;
+  color: var(--streamseeker-waiting) !important;
 }
 
 .streamseeker-ep-badge[data-streamseeker-state="skipped"] {

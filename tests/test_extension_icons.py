@@ -41,7 +41,7 @@ def test_scripts_only_name_existing_svg_icons() -> None:
     names = {name for match in ICON_REF.findall(common + popup) for name in match if name}
     names |= set(re.findall(r'"([a-z0-9-]+)"', ICON_TABLE.search(common).group(1)))
     assert {"streamseeker-collect", "streamseeker-collect-waiting", "streamseeker-collecting",
-            "streamseeker-collected", "streamseeker-collect-failed",
+            "streamseeker-collected", "streamseeker-collect-skipped", "streamseeker-collect-failed",
             "streamseeker-favorite", "streamseeker-favorite-active"} <= names
     missing = sorted(n for n in names if not (EXTENSION / "icons" / "svg" / f"{n}.svg").is_file())
     assert not missing

@@ -7,6 +7,14 @@ required CLI version via the `minCliVersion` key in `manifest.json`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0] - 2026-12-14
+
+### Changed
+- Wartende und übersprungene Folgen sind jetzt unterscheidbar: drei Punkte =
+  wartet (auch pausiert), orange Pfeile = übersprungen. Auch die Staffel- und
+  Episoden-Schaltflächen der Seite zeigen „wartet“ in eigener Farbe.
+- Benötigt CLI 0.6.4.
+
 ## [0.35.4] - 2026-12-14
 
 ### Changed

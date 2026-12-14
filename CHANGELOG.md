@@ -10,6 +10,14 @@ The browser extension is released independently; see `extension/CHANGELOG.md`.
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-14
+
+### Changed
+
+- Der Zustand pro Folge unterscheidet jetzt „wartet“ (in der Warteschlange
+  oder pausiert) von „übersprungen“; bisher meldete der Hintergrunddienst
+  beides als übersprungen. Jede Staffel zählt wartende Folgen extra.
+
 ## [0.6.3] - 2026-12-14
 
 ### Added
