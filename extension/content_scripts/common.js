@@ -1056,7 +1056,11 @@
     // when something changed.
     if (state.library) {
       window.streamseekerApi.libraryCheck(options.stream, info.slug)
-        .then((res) => { if (res && res.checked) return refresh(options, info); })
+        .then((res) => {
+          if (!res || !res.checked) return undefined;
+          if (res.changed) chrome.runtime.sendMessage({ type: "streamseeker:refresh-badge" }).catch(() => {});
+          return refresh(options, info);
+        })
         .catch(() => { /* older daemon without the endpoint */ });
     }
 

@@ -25,7 +25,38 @@ async function daemonAlive() {
   }
 }
 
+// ---------- "new episodes" badge on the toolbar icon ---------------------
+//
+// Number of series with unread updates (the popup's "Neu" tab) as a red
+// badge; empty once everything is marked as read. Refreshed on worker start,
+// every 5 minutes, and whenever the popup or a page reports a change.
+
+function setUpdatesBadge(count) {
+  chrome.action.setBadgeText({ text: count > 0 ? String(count) : "" });
+}
+
+async function refreshUpdatesBadge() {
+  try {
+    const rows = await globalThis.streamseekerApi.updatesList();
+    setUpdatesBadge(Array.isArray(rows) ? rows.length : 0);
+  } catch (_) {
+    // Daemon not reachable: keep the last known badge.
+  }
+}
+
+chrome.action.setBadgeBackgroundColor({ color: "#ef4444" });
+chrome.action.setBadgeTextColor?.({ color: "#ffffff" });
+refreshUpdatesBadge();
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg && msg.type === "streamseeker:updates-count") {
+    setUpdatesBadge(Number(msg.count) || 0);
+    return false;
+  }
+  if (msg && msg.type === "streamseeker:refresh-badge") {
+    refreshUpdatesBadge();
+    return false;
+  }
   if (msg && msg.type === "streamseeker:daemon-alive") {
     daemonAlive().then((alive) => sendResponse({ alive }));
     return true; // async response
@@ -155,7 +186,10 @@ chrome.runtime.onInstalled.addListener(() => { checkForUpdate(); });
 checkForUpdate();
 chrome.alarms?.create?.("streamseeker:check-update", { periodInMinutes: 5 });
 chrome.alarms?.onAlarm.addListener((alarm) => {
-  if (alarm.name === "streamseeker:check-update") checkForUpdate();
+  if (alarm.name === "streamseeker:check-update") {
+    checkForUpdate();
+    refreshUpdatesBadge();
+  }
 });
 
 // ---------- SSE multiplexer ----------------------------------------------

@@ -7,6 +7,21 @@ required CLI version via the `minCliVersion` key in `manifest.json`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.33.0] - 2026-12-14
+
+### Added
+
+- **Hinweis am Extension-Icon:** Gibt es Neuigkeiten zu euren Serien, zeigt
+  das Icon die Anzahl der betroffenen Serien in einem roten Kreis. Der Hinweis
+  verschwindet, sobald alles als gelesen markiert ist. Er wird beim Start, alle
+  5 Minuten, beim Öffnen des Popups und nach dem Bestätigen aufgefrischt.
+
+### Changed
+
+- Tab „Neu“: mehrere Hinweise zu neuen Folgen derselben Staffel erscheinen
+  als ein Hinweis über den ganzen Bereich (z. B. „S1: +4 Episoden“ statt
+  zweimal „+2“).
+
 ## [0.32.1] - 2026-12-14
 
 ### Fixed

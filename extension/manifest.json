@@ -3,7 +3,7 @@
   "name": "StreamSeeker",
   "short_name": "StreamSeeker",
   "description": "Track your favourite series and movies on aniworld.to and s.to.",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "minimum_chrome_version": "116",
 
   "minCliVersion": "0.6.0",

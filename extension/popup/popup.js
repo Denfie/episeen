@@ -30,6 +30,26 @@
   };
   let pendingKeys = new Set();
 
+  // Several checks can report new episodes for the same season (1→3, later
+  // 3→5); show them as one badge spanning the whole range (+4).
+  function mergeUpdates(updates) {
+    const merged = [];
+    const bySeason = new Map();
+    for (const u of updates || []) {
+      if (u.type !== "new_episode") { merged.push(u); continue; }
+      const prev = bySeason.get(u.season);
+      if (!prev) {
+        const copy = { ...u };
+        bySeason.set(u.season, copy);
+        merged.push(copy);
+      } else {
+        prev.from = Math.min(prev.from || 0, u.from || 0);
+        prev.to = Math.max(prev.to || 0, u.to || 0);
+      }
+    }
+    return merged;
+  }
+
   async function init() {
     await loadManifestMeta();
     await loadActiveLanguage();
@@ -300,6 +320,9 @@
     container.innerHTML = "";
 
     pendingKeys = new Set((rows || []).map((r) => r.key));
+    // Keep the red badge on the toolbar icon in step with this list.
+    chrome.runtime.sendMessage({ type: "streamseeker:updates-count", count: (rows || []).length })
+      .catch(() => { /* background asleep or unavailable */ });
 
     if (!rows || !rows.length) {
       tab.hidden = true;
@@ -366,7 +389,7 @@
 
     const badges = document.createElement("div");
     badges.className = "updates__badge-list";
-    for (const u of row.pending_updates || []) {
+    for (const u of mergeUpdates(row.pending_updates)) {
       const label = UPDATE_LABELS[u.type] ? UPDATE_LABELS[u.type](u) : u.type;
       const pill = document.createElement("span");
       pill.className = "updates__pill";
